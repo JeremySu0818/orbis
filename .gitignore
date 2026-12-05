@@ -1,0 +1,29 @@
+# Gradle / Android build outputs
+.gradle/
+.kotlin/
+build/
+dist/
+local.properties
+*.iml
+.cxx/
+captures/
+externalNativeBuild/
+
+# Signing material — never commit (see README "Release signing";
+# release builds fall back to debug signing when keystore.properties is absent)
+*.jks
+keystore.properties
+
+# Tooling caches (Vite dep-optimizer leftovers, installed agent skills)
+.vite/
+.agents/
+
+# IDE / editor
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Logs
+*.log

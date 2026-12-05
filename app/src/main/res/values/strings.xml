@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation" tools:locale="en">
+
+    <!-- App -->
+    <string name="app_name">Orbis</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_close">Close</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_create">Create</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_back">Back</string>
+    <string name="action_apply">Apply</string>
+    <string name="generic_error">Something went wrong. Please try again.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_budgets">Budgets</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Ledgers -->
+    <string name="default_ledger_name">My ledger</string>
+    <string name="ledgers_title">Ledgers</string>
+    <string name="manage_ledgers">Manage ledgers</string>
+    <string name="switch_ledger">Switch ledger</string>
+    <string name="new_ledger">New ledger</string>
+    <string name="edit_ledger">Edit ledger</string>
+    <string name="ledger_name">Ledger name</string>
+    <string name="ledger_name_required">Please enter a ledger name</string>
+    <string name="ledger_name_duplicate">A ledger with this name already exists</string>
+    <string name="rename_ledger">Rename ledger</string>
+    <string name="delete_ledger">Delete ledger</string>
+    <string name="delete_ledger_body">Deleting \"%1$s\" permanently removes its %2$d transactions, budgets and rules. This cannot be undone.</string>
+    <string name="delete_ledger_body_empty">Deleting \"%1$s\" permanently removes this ledger. This cannot be undone.</string>
+    <string name="ledger_created">Ledger created</string>
+    <string name="ledger_renamed">Ledger renamed</string>
+    <string name="ledger_deleted">Ledger deleted</string>
+    <string name="transactions_count">%1$d transactions</string>
+    <string name="no_ledgers_title">No ledgers yet</string>
+    <string name="no_ledgers_body">Create your first ledger to start tracking.</string>
+    <string name="create_ledger">Create ledger</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Categories</string>
+    <string name="new_category">New category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="category_name">Category name</string>
+    <string name="category_name_required">Please enter a category name</string>
+    <string name="category_name_duplicate">A category with this name already exists</string>
+    <string name="category_type">Type</string>
+    <string name="pick_icon">Icon</string>
+    <string name="pick_color">Color</string>
+    <string name="system_badge">System</string>
+    <string name="delete_category">Delete category</string>
+    <string name="category_in_use">This category is used by %1$d transactions and cannot be deleted.</string>
+    <string name="system_category_locked">System categories cannot be deleted.</string>
+    <string name="category_created">Category created</string>
+    <string name="category_updated">Category updated</string>
+    <string name="category_deleted">Category deleted</string>
+
+    <!-- System category names -->
+    <string name="cat_food">Food &amp; drink</string>
+    <string name="cat_transport">Transport</string>
+    <string name="cat_groceries">Groceries</string>
+    <string name="cat_housing">Housing</string>
+    <string name="cat_utilities">Utilities</string>
+    <string name="cat_health">Health</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_education">Education</string>
+    <string name="cat_travel">Travel</string>
+    <string name="cat_subscriptions">Subscriptions</string>
+    <string name="cat_other_expense">Other expense</string>
+    <string name="cat_salary">Salary</string>
+    <string name="cat_bonus">Bonus</string>
+    <string name="cat_investment">Investment</string>
+    <string name="cat_refund">Refund</string>
+    <string name="cat_other_income">Other income</string>
+
+    <!-- Home -->
+    <string name="monthly_summary">This month</string>
+    <string name="income">Income</string>
+    <string name="expense">Expense</string>
+    <string name="balance">Balance</string>
+    <string name="this_month">This month</string>
+    <string name="last_month">Last month</string>
+    <string name="recent_transactions">Recent transactions</string>
+    <string name="see_all">See all</string>
+    <string name="empty_transactions_title">No transactions yet</string>
+    <string name="empty_transactions_body">Tap the add button to record your first transaction.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="budget_progress">Budget progress</string>
+    <string name="remaining">Remaining</string>
+    <string name="over_budget">Over budget</string>
+    <string name="spent">Spent</string>
+    <string name="add_transaction">Add transaction</string>
+    <string name="edit_transaction">Edit transaction</string>
+    <string name="day_total">Day total</string>
+
+    <!-- Transactions -->
+    <string name="transactions_title">Transactions</string>
+    <string name="search_hint">Search notes or categories</string>
+    <string name="search">Search</string>
+    <string name="filters">Filters</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_date">Date</string>
+    <string name="filter_amount">Amount</string>
+    <string name="all">All</string>
+    <string name="date_from">From</string>
+    <string name="date_to">To</string>
+    <string name="amount_min">Min amount</string>
+    <string name="amount_max">Max amount</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="sort">Sort</string>
+    <string name="sort_date_newest">Date (newest first)</string>
+    <string name="sort_date_oldest">Date (oldest first)</string>
+    <string name="sort_amount_highest">Amount (high to low)</string>
+    <string name="sort_amount_lowest">Amount (low to high)</string>
+    <string name="no_results_title">No matching transactions</string>
+    <string name="no_results_body">Try adjusting your search or filters.</string>
+    <string name="results_count">%1$d transactions</string>
+    <string name="note">Note</string>
+    <string name="note_optional">Note (optional)</string>
+    <string name="delete_transaction_title">Delete transaction?</string>
+    <string name="delete_transaction_body">This transaction will be permanently removed.</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="transaction_saved">Transaction saved</string>
+    <string name="transaction_updated">Transaction updated</string>
+
+    <!-- Add / edit transaction -->
+    <string name="amount_label">Amount</string>
+    <string name="amount_placeholder">0.00</string>
+    <string name="error_amount_required">Enter an amount</string>
+    <string name="error_amount_invalid">Invalid amount format</string>
+    <string name="error_amount_non_positive">Amount must be greater than zero</string>
+    <string name="error_category_required">Choose a category</string>
+    <string name="date_label">Date</string>
+    <string name="select_date">Select date</string>
+    <string name="recurring_transaction">Recurring</string>
+    <string name="recurring_transaction_summary">Create a repeating rule instead of a one-off entry</string>
+    <string name="recurring_rule_created">Recurring rule created</string>
+    <string name="recurring_rule_updated">Recurring rule updated</string>
+    <string name="interval">Interval</string>
+    <string name="interval_daily">Daily</string>
+    <string name="interval_weekly">Weekly</string>
+    <string name="interval_monthly">Monthly</string>
+    <string name="interval_yearly">Yearly</string>
+    <string name="starts_on">Starts on</string>
+    <string name="ends_on">Ends on</string>
+    <string name="never_ends">Never ends</string>
+    <string name="rule_active">Active</string>
+    <string name="rule_paused">Paused</string>
+    <string name="rule_completed">Completed</string>
+    <string name="pause_rule">Pause</string>
+    <string name="resume_rule">Resume</string>
+    <string name="rule_paused_note">Pausing skips occurrences until you resume; the next upcoming date is used.</string>
+    <string name="delete_rule_title">Delete recurring rule?</string>
+    <string name="delete_rule_body">The rule will be removed. Transactions already created from it are kept.</string>
+    <string name="rule_deleted">Recurring rule deleted</string>
+    <string name="next_occurrence">Next occurrence</string>
+    <string name="recurring_badge">Recurring</string>
+    <string name="auto_generated_by_rule">Generated from a recurring rule</string>
+    <string name="recurring_rules_title">Recurring rules</string>
+
+    <!-- Budgets -->
+    <string name="budgets_title">Budgets</string>
+    <string name="add_budget">Add budget</string>
+    <string name="edit_budget">Edit budget</string>
+    <string name="budget_total">Total budget</string>
+    <string name="budget_category">Category budget</string>
+    <string name="budget_amount_label">Budget amount</string>
+    <string name="budget_period">Period</string>
+    <string name="period_monthly">Monthly</string>
+    <string name="period_weekly">Weekly</string>
+    <string name="error_budget_amount_required">Enter a budget amount</string>
+    <string name="no_budgets_title">No budgets yet</string>
+    <string name="no_budgets_body">Set a budget to keep spending on track.</string>
+    <string name="delete_budget_title">Delete budget?</string>
+    <string name="delete_budget_body">This budget will be removed.</string>
+    <string name="budget_saved">Budget saved</string>
+    <string name="budget_deleted">Budget deleted</string>
+    <string name="budget_used">%1$s of %2$s used</string>
+    <string name="budget_over_by">%1$s over budget</string>
+    <string name="budget_remaining">%1$s remaining</string>
+    <string name="no_category_budget">No category budget</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistics</string>
+    <string name="income_vs_expense">Income vs expense</string>
+    <string name="category_breakdown">Category breakdown</string>
+    <string name="daily_trend">Daily trend</string>
+    <string name="monthly_trend">Monthly trend</string>
+    <string name="no_data">No data for this period</string>
+    <string name="average_daily_expense">Average daily expense</string>
+    <string name="biggest_category">Biggest category</string>
+    <string name="vs_last_month">vs last month</string>
+    <string name="net_saving">Net</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="chart_segment">%1$s: %2$s (%3$s)</string>
+    <string name="chart_bar_label">%1$s %2$d: %3$s</string>
+    <string name="stats_expense">Expense</string>
+    <string name="stats_income">Income</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Dynamic color</string>
+    <string name="dynamic_color_summary">Generate colors from your wallpaper (Android 12+)</string>
+    <string name="language">Language</string>
+    <string name="language_system">System language</string>
+    <string name="language_en">English</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_ja">日本語</string>
+    <string name="language_ko">한국어</string>
+    <string name="currency">Currency</string>
+    <string name="currency_summary">%1$s — all amounts are stored and formatted in this currency</string>
+    <string name="data_section">Data</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="export_csv_summary">Export the current ledger\'s transactions as a CSV file</string>
+    <string name="import_csv">Import CSV</string>
+    <string name="import_csv_summary">Import transactions from a CSV file; missing ledgers and categories are created</string>
+    <string name="backup_json">Back up data</string>
+    <string name="backup_json_summary">Export a full JSON backup of every ledger, category, transaction, budget and rule</string>
+    <string name="restore_json">Restore from backup</string>
+    <string name="restore_json_summary">Replace all current data with a JSON backup file</string>
+    <string name="restore_warning_title">Restore backup?</string>
+    <string name="restore_warning_body">All current data will be replaced by the backup content. This cannot be undone.</string>
+    <string name="clear_data">Erase all data</string>
+    <string name="clear_data_summary">Permanently delete every ledger and transaction on this device</string>
+    <string name="clear_data_warning_title">Erase all data?</string>
+    <string name="clear_data_warning_body">Every ledger, transaction, budget and rule on this device will be permanently deleted. This cannot be undone.</string>
+    <string name="about">About</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="about_summary">A fully offline, privacy-first expense tracker. All data stays on this device.</string>
+
+    <!-- Import / export feedback -->
+    <string name="import_report_title">Import result</string>
+    <string name="import_imported_count">%1$d transactions imported</string>
+    <string name="import_error_count">%1$d rows failed</string>
+    <string name="row_error">Row %1$d: %2$s</string>
+    <string name="err_bad_date">Invalid date \"%1$s\" (use YYYY-MM-DD)</string>
+    <string name="err_bad_amount">Invalid amount \"%1$s\"</string>
+    <string name="err_missing_date">Missing date</string>
+    <string name="err_missing_type">Missing type</string>
+    <string name="err_bad_type">Invalid type \"%1$s\" (use expense or income)</string>
+    <string name="err_missing_category">Missing category</string>
+    <string name="err_missing_ledger">Missing ledger name</string>
+    <string name="err_too_few_columns">Not enough columns</string>
+    <string name="err_insert_failed">Row could not be saved</string>
+    <string name="export_done">Export finished</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="restore_done">Restored %1$d transactions</string>
+    <string name="clear_done">All data erased</string>
+    <string name="file_read_error">Could not read the selected file</string>
+    <string name="file_write_error">Could not write to the selected file</string>
+    <string name="import_csv_hint">CSV columns: date (YYYY-MM-DD), type (expense/income), category, amount, note, ledger</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_add">Add</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_recurring">Recurring transaction</string>
+    <string name="cd_over_budget">Over budget</string>
+    <string name="cd_under_budget">Within budget</string>
+    <string name="cd_ledger_switcher">Switch ledger</string>
+    <string name="cd_previous_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_filters">Filters</string>
+    <string name="cd_sort">Sort order</string>
+    <string name="cd_category_icon">%1$s icon</string>
+    <string name="cd_expand">Expand</string>
+    <string name="cd_collapse">Collapse</string>
+    <string name="cd_income_arrow">Income</string>
+    <string name="cd_expense_arrow">Expense</string>
+
+    <!-- Plurals -->
+    <plurals name="transaction_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="row_error_count">
+        <item quantity="one">%d row failed</item>
+        <item quantity="other">%d rows failed</item>
+    </plurals>
+</resources>

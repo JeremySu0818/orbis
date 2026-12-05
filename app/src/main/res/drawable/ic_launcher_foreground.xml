@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ledger book glyph with entry lines, centered in the 108dp adaptive-icon safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="30"
+        android:translateY="30">
+        <!-- Book body: 48x48 rounded square -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M6,0 L42,0 A6,6 0 0 1 48,6 L48,42 A6,6 0 0 1 42,48 L6,48 A6,6 0 0 1 0,42 L0,6 A6,6 0 0 1 6,0 Z" />
+        <!-- Entry lines punched out with background teal -->
+        <path
+            android:fillColor="#FF006A75"
+            android:pathData="M9,13 L39,13 L39,16.5 L9,16.5 Z" />
+        <path
+            android:fillColor="#FF006A75"
+            android:pathData="M9,22.5 L39,22.5 L39,26 L9,26 Z" />
+        <path
+            android:fillColor="#FF006A75"
+            android:pathData="M9,32 L27,32 L27,35.5 L9,35.5 Z" />
+    </group>
+</vector>

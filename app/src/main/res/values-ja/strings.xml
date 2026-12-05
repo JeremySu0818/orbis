@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">Orbis 家計簿</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">削除</string>
+    <string name="action_edit">編集</string>
+    <string name="action_add">追加</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_undo">元に戻す</string>
+    <string name="action_create">作成</string>
+    <string name="action_rename">名前を変更</string>
+    <string name="action_back">戻る</string>
+    <string name="action_apply">適用</string>
+    <string name="generic_error">問題が発生しました。もう一度お試しください。</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">ホーム</string>
+    <string name="nav_stats">統計</string>
+    <string name="nav_budgets">予算</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Ledgers -->
+    <string name="default_ledger_name">マイ帳簿</string>
+    <string name="ledgers_title">帳簿</string>
+    <string name="manage_ledgers">帳簿を管理</string>
+    <string name="switch_ledger">帳簿を切り替え</string>
+    <string name="new_ledger">新しい帳簿</string>
+    <string name="edit_ledger">帳簿を編集</string>
+    <string name="ledger_name">帳簿の名前</string>
+    <string name="ledger_name_required">帳簿の名前を入力してください</string>
+    <string name="ledger_name_duplicate">同じ名前の帳簿が既にあります</string>
+    <string name="rename_ledger">帳簿の名前を変更</string>
+    <string name="delete_ledger">帳簿を削除</string>
+    <string name="delete_ledger_body">「%1$s」を削除すると、%2$d 件の取引・予算・ルールが完全に削除されます。この操作は取り消せません。</string>
+    <string name="delete_ledger_body_empty">「%1$s」を削除すると、この帳簿が完全に削除されます。この操作は取り消せません。</string>
+    <string name="ledger_created">帳簿を作成しました</string>
+    <string name="ledger_renamed">帳簿の名前を変更しました</string>
+    <string name="ledger_deleted">帳簿を削除しました</string>
+    <string name="transactions_count">%1$d 件の取引</string>
+    <string name="no_ledgers_title">まだ帳簿がありません</string>
+    <string name="no_ledgers_body">最初の帳簿を作成して記録を始めましょう。</string>
+    <string name="create_ledger">帳簿を作成</string>
+
+    <!-- Categories -->
+    <string name="categories_title">分類</string>
+    <string name="new_category">新しい分類</string>
+    <string name="edit_category">分類を編集</string>
+    <string name="category_name">分類名</string>
+    <string name="category_name_required">分類名を入力してください</string>
+    <string name="category_name_duplicate">同じ名前の分類が既にあります</string>
+    <string name="category_type">種別</string>
+    <string name="pick_icon">アイコン</string>
+    <string name="pick_color">色</string>
+    <string name="system_badge">システム</string>
+    <string name="delete_category">分類を削除</string>
+    <string name="category_in_use">この分類は %1$d 件の取引で使用されているため削除できません。</string>
+    <string name="system_category_locked">システム分類は削除できません。</string>
+    <string name="category_created">分類を作成しました</string>
+    <string name="category_updated">分類を更新しました</string>
+    <string name="category_deleted">分類を削除しました</string>
+
+    <!-- System category names -->
+    <string name="cat_food">食費</string>
+    <string name="cat_transport">交通費</string>
+    <string name="cat_groceries">食料品</string>
+    <string name="cat_housing">住宅</string>
+    <string name="cat_utilities">光熱費</string>
+    <string name="cat_health">医療</string>
+    <string name="cat_entertainment">娯楽</string>
+    <string name="cat_shopping">買い物</string>
+    <string name="cat_education">教育</string>
+    <string name="cat_travel">旅行</string>
+    <string name="cat_subscriptions">サブスクリプション</string>
+    <string name="cat_other_expense">その他の支出</string>
+    <string name="cat_salary">給与</string>
+    <string name="cat_bonus">ボーナス</string>
+    <string name="cat_investment">投資</string>
+    <string name="cat_refund">返金</string>
+    <string name="cat_other_income">その他の収入</string>
+
+    <!-- Home -->
+    <string name="monthly_summary">今月</string>
+    <string name="income">収入</string>
+    <string name="expense">支出</string>
+    <string name="balance">残高</string>
+    <string name="this_month">今月</string>
+    <string name="last_month">先月</string>
+    <string name="recent_transactions">最近の取引</string>
+    <string name="see_all">すべて表示</string>
+    <string name="empty_transactions_title">まだ取引がありません</string>
+    <string name="empty_transactions_body">追加ボタンをタップして、最初の取引を記録しましょう。</string>
+    <string name="today">今日</string>
+    <string name="yesterday">昨日</string>
+    <string name="budget_progress">予算の進捗</string>
+    <string name="remaining">残り</string>
+    <string name="over_budget">予算超過</string>
+    <string name="spent">使用額</string>
+    <string name="add_transaction">取引を追加</string>
+    <string name="edit_transaction">取引を編集</string>
+    <string name="day_total">当日合計</string>
+
+    <!-- Transactions -->
+    <string name="transactions_title">取引</string>
+    <string name="search_hint">メモや分類を検索</string>
+    <string name="search">検索</string>
+    <string name="filters">フィルター</string>
+    <string name="filter_type">種別</string>
+    <string name="filter_category">分類</string>
+    <string name="filter_date">日付</string>
+    <string name="filter_amount">金額</string>
+    <string name="all">すべて</string>
+    <string name="date_from">開始日</string>
+    <string name="date_to">終了日</string>
+    <string name="amount_min">最小金額</string>
+    <string name="amount_max">最大金額</string>
+    <string name="clear_filters">フィルターを解除</string>
+    <string name="sort">並び替え</string>
+    <string name="sort_date_newest">日付(新しい順)</string>
+    <string name="sort_date_oldest">日付(古い順)</string>
+    <string name="sort_amount_highest">金額(高い順)</string>
+    <string name="sort_amount_lowest">金額(低い順)</string>
+    <string name="no_results_title">該当する取引がありません</string>
+    <string name="no_results_body">検索条件やフィルターを変更してください。</string>
+    <string name="results_count">%1$d 件の取引</string>
+    <string name="note">メモ</string>
+    <string name="note_optional">メモ(任意)</string>
+    <string name="delete_transaction_title">取引を削除しますか?</string>
+    <string name="delete_transaction_body">この取引は完全に削除されます。</string>
+    <string name="transaction_deleted">取引を削除しました</string>
+    <string name="transaction_saved">取引を保存しました</string>
+    <string name="transaction_updated">取引を更新しました</string>
+
+    <!-- Add / edit transaction -->
+    <string name="amount_label">金額</string>
+    <string name="amount_placeholder">0.00</string>
+    <string name="error_amount_required">金額を入力してください</string>
+    <string name="error_amount_invalid">金額の形式が正しくありません</string>
+    <string name="error_amount_non_positive">金額は 0 より大きくしてください</string>
+    <string name="error_category_required">分類を選択してください</string>
+    <string name="date_label">日付</string>
+    <string name="select_date">日付を選択</string>
+    <string name="recurring_transaction">定期取引</string>
+    <string name="recurring_transaction_summary">単発の記録の代わりに、繰り返しのルールを作成</string>
+    <string name="recurring_rule_created">定期ルールを作成しました</string>
+    <string name="recurring_rule_updated">定期ルールを更新しました</string>
+    <string name="interval">間隔</string>
+    <string name="interval_daily">毎日</string>
+    <string name="interval_weekly">毎週</string>
+    <string name="interval_monthly">毎月</string>
+    <string name="interval_yearly">毎年</string>
+    <string name="starts_on">開始日</string>
+    <string name="ends_on">終了日</string>
+    <string name="never_ends">終了しない</string>
+    <string name="rule_active">有効</string>
+    <string name="rule_paused">一時停止中</string>
+    <string name="rule_completed">完了</string>
+    <string name="pause_rule">一時停止</string>
+    <string name="resume_rule">再開</string>
+    <string name="rule_paused_note">一時停止中は発生をスキップし、再開します。次に近い予定の日付が使用されます。</string>
+    <string name="delete_rule_title">定期ルールを削除しますか?</string>
+    <string name="delete_rule_body">ルールは削除されます。既に作成済みの取引は残ります。</string>
+    <string name="rule_deleted">定期ルールを削除しました</string>
+    <string name="next_occurrence">次回発生日</string>
+    <string name="recurring_badge">定期</string>
+    <string name="auto_generated_by_rule">定期ルールにより自動生成</string>
+    <string name="recurring_rules_title">定期ルール</string>
+
+    <!-- Budgets -->
+    <string name="budgets_title">予算</string>
+    <string name="add_budget">予算を追加</string>
+    <string name="edit_budget">予算を編集</string>
+    <string name="budget_total">総予算</string>
+    <string name="budget_category">分類予算</string>
+    <string name="budget_amount_label">予算金額</string>
+    <string name="budget_period">期間</string>
+    <string name="period_monthly">毎月</string>
+    <string name="period_weekly">毎週</string>
+       <string name="error_budget_amount_required">予算金額を入力してください</string>
+    <string name="no_budgets_title">まだ予算がありません</string>
+    <string name="no_budgets_body">予算を設定して、支出をコントロールしましょう。</string>
+    <string name="delete_budget_title">予算を削除しますか?</string>
+    <string name="delete_budget_body">この予算は削除されます。</string>
+    <string name="budget_saved">予算を保存しました</string>
+    <string name="budget_deleted">予算を削除しました</string>
+    <string name="budget_used">%2$s のうち %1$s を使用</string>
+    <string name="budget_over_by">予算を %1$s 超過</string>
+    <string name="budget_remaining">残り %1$s</string>
+    <string name="no_category_budget">分類予算なし</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">統計</string>
+    <string name="income_vs_expense">収入と支出</string>
+    <string name="category_breakdown">分類別の内訳</string>
+    <string name="daily_trend">日別推移</string>
+    <string name="monthly_trend">月別推移</string>
+    <string name="no_data">この期間のデータはありません</string>
+    <string name="average_daily_expense">1日平均支出</string>
+    <string name="biggest_category">最多の分類</string>
+    <string name="vs_last_month">先月比</string>
+    <string name="net_saving">純額</string>
+    <string name="previous_month">前月</string>
+    <string name="next_month">翌月</string>
+    <string name="chart_segment">%1$s:%2$s(%3$s)</string>
+    <string name="chart_bar_label">%1$s %2$d 日:%3$s</string>
+    <string name="stats_expense">支出</string>
+    <string name="stats_income">収入</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="appearance">外観</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_system">システムデフォルト</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="dynamic_color">ダイナミックカラー</string>
+    <string name="dynamic_color_summary">壁紙から色を生成(Android 12 以降)</string>
+    <string name="language">言語</string>
+    <string name="language_system">システム言語</string>
+    <string name="language_en">English</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_ja">日本語</string>
+    <string name="language_ko">한국어</string>
+    <string name="currency">通貨</string>
+    <string name="currency_summary">%1$s — すべての金額はこの通貨で保存・表示されます</string>
+    <string name="data_section">データ</string>
+    <string name="export_csv">CSV 書き出し</string>
+    <string name="export_csv_summary">現在の帳簿の取引を CSV ファイルとして書き出し</string>
+    <string name="import_csv">CSV 読み込み</string>
+    <string name="import_csv_summary">CSV ファイルから取引を読み込み。不足している帳簿や分類は自動作成されます</string>
+    <string name="backup_json">データをバックアップ</string>
+    <string name="backup_json_summary">すべての帳簿・分類・取引・予算・ルールの完全な JSON バックアップを書き出し</string>
+    <string name="restore_json">バックアップから復元</string>
+    <string name="restore_json_summary">JSON バックアップファイルですべてのデータを置き換え</string>
+    <string name="restore_warning_title">バックアップを復元しますか?</string>
+    <string name="restore_warning_body">現在のすべてのデータがバックアップの内容に置き換えられます。この操作は取り消せません。</string>
+    <string name="clear_data">すべてのデータを消去</string>
+    <string name="clear_data_summary">このデバイスのすべての帳簿と取引を完全に削除</string>
+    <string name="clear_data_warning_title">すべてのデータを消去しますか?</string>
+    <string name="clear_data_warning_body">このデバイス上のすべての帳簿・取引・予算・ルールが完全に削除されます。この操作は取り消せません。</string>
+    <string name="about">情報</string>
+    <string name="version_label">バージョン %1$s</string>
+    <string name="about_summary">完全オフラインでプライバシーを重視した家計簿アプリ。すべてのデータはこのデバイスにのみ保存されます。</string>
+
+    <!-- Import / export feedback -->
+    <string name="import_report_title">読み込み結果</string>
+    <string name="import_imported_count">%1$d 件の取引を読み込みました</string>
+    <string name="import_error_count">%1$d 件失敗</string>
+    <string name="row_error">%1$d 行目:%2$s</string>
+    <string name="err_bad_date">日付「%1$s」が正しくありません(YYYY-MM-DD 形式)</string>
+    <string name="err_bad_amount">金額「%1$s」が正しくありません</string>
+    <string name="err_missing_date">日付がありません</string>
+    <string name="err_missing_type">種別がありません</string>
+    <string name="err_bad_type">種別「%1$s」が正しくありません(expense または income)</string>
+    <string name="err_missing_category">分類がありません</string>
+    <string name="err_missing_ledger">帳簿名がありません</string>
+    <string name="err_too_few_columns">列が不足しています</string>
+    <string name="err_insert_failed">行を保存できませんでした</string>
+    <string name="export_done">書き出しが完了しました</string>
+    <string name="backup_done">バックアップを保存しました</string>
+    <string name="restore_done">%1$d 件の取引を復元しました</string>
+    <string name="clear_done">すべてのデータを消去しました</string>
+    <string name="file_read_error">選択したファイルを読み込めませんでした</string>
+    <string name="file_write_error">選択したファイルに書き込めませんでした</string>
+    <string name="import_csv_hint">CSV 列:日付(YYYY-MM-DD)、種別(expense/income)、分類、金額、メモ、帳簿</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_add">追加</string>
+    <string name="cd_edit">編集</string>
+    <string name="cd_delete">削除</string>
+    <string name="cd_search">検索</string>
+    <string name="cd_back">戻る</string>
+    <string name="cd_more_options">その他のオプション</string>
+    <string name="cd_close">閉じる</string>
+    <string name="cd_recurring">定期取引</string>
+    <string name="cd_over_budget">予算超過</string>
+    <string name="cd_under_budget">予算内</string>
+    <string name="cd_ledger_switcher">帳簿の切り替え</string>
+    <string name="cd_previous_month">前月</string>
+    <string name="cd_next_month">翌月</string>
+    <string name="cd_filters">フィルター</string>
+    <string name="cd_sort">並び替え</string>
+    <string name="cd_category_icon">%1$s のアイコン</string>
+    <string name="cd_expand">展開</string>
+    <string name="cd_collapse">折りたたむ</string>
+    <string name="cd_income_arrow">収入</string>
+    <string name="cd_expense_arrow">支出</string>
+
+    <!-- Plurals -->
+    <plurals name="transaction_count">
+        <item quantity="other">%d 件の取引</item>
+    </plurals>
+    <plurals name="row_error_count">
+        <item quantity="other">%d 件失敗</item>
+    </plurals>
+</resources>

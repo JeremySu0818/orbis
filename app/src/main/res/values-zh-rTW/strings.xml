@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">Orbis 記帳</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">確定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">儲存</string>
+    <string name="action_delete">刪除</string>
+    <string name="action_edit">編輯</string>
+    <string name="action_add">新增</string>
+    <string name="action_close">關閉</string>
+    <string name="action_undo">復原</string>
+    <string name="action_create">建立</string>
+    <string name="action_rename">重新命名</string>
+    <string name="action_back">返回</string>
+    <string name="action_apply">套用</string>
+    <string name="generic_error">發生錯誤,請再試一次。</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">首頁</string>
+    <string name="nav_stats">統計</string>
+    <string name="nav_budgets">預算</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Ledgers -->
+    <string name="default_ledger_name">我的帳本</string>
+    <string name="ledgers_title">帳本</string>
+    <string name="manage_ledgers">管理帳本</string>
+    <string name="switch_ledger">切換帳本</string>
+    <string name="new_ledger">新增帳本</string>
+    <string name="edit_ledger">編輯帳本</string>
+    <string name="ledger_name">帳本名稱</string>
+    <string name="ledger_name_required">請輸入帳本名稱</string>
+    <string name="ledger_name_duplicate">已存在相同名稱的帳本</string>
+    <string name="rename_ledger">重新命名帳本</string>
+    <string name="delete_ledger">刪除帳本</string>
+    <string name="delete_ledger_body">刪除「%1$s」將永久移除其 %2$d 筆交易、預算與規則,此操作無法復原。</string>
+    <string name="delete_ledger_body_empty">刪除「%1$s」將永久移除此帳本,此操作無法復原。</string>
+    <string name="ledger_created">已建立帳本</string>
+    <string name="ledger_renamed">已重新命名帳本</string>
+    <string name="ledger_deleted">已刪除帳本</string>
+    <string name="transactions_count">%1$d 筆交易</string>
+    <string name="no_ledgers_title">還沒有帳本</string>
+    <string name="no_ledgers_body">建立第一個帳本,開始記帳吧。</string>
+    <string name="create_ledger">建立帳本</string>
+
+    <!-- Categories -->
+    <string name="categories_title">分類</string>
+    <string name="new_category">新增分類</string>
+    <string name="edit_category">編輯分類</string>
+    <string name="category_name">分類名稱</string>
+    <string name="category_name_required">請輸入分類名稱</string>
+    <string name="category_name_duplicate">已存在相同名稱的分類</string>
+    <string name="category_type">類型</string>
+    <string name="pick_icon">圖示</string>
+    <string name="pick_color">顏色</string>
+    <string name="system_badge">系統</string>
+    <string name="delete_category">刪除分類</string>
+    <string name="category_in_use">此分類已用於 %1$d 筆交易,無法刪除。</string>
+    <string name="system_category_locked">系統分類無法刪除。</string>
+    <string name="category_created">已建立分類</string>
+    <string name="category_updated">已更新分類</string>
+    <string name="category_deleted">已刪除分類</string>
+
+    <!-- System category names -->
+    <string name="cat_food">餐飲</string>
+    <string name="cat_transport">交通</string>
+    <string name="cat_groceries">食材採購</string>
+    <string name="cat_housing">居住</string>
+    <string name="cat_utilities">水電瓦斯</string>
+    <string name="cat_health">醫療</string>
+    <string name="cat_entertainment">娛樂</string>
+    <string name="cat_shopping">購物</string>
+    <string name="cat_education">教育</string>
+    <string name="cat_travel">旅遊</string>
+    <string name="cat_subscriptions">訂閱</string>
+    <string name="cat_other_expense">其他支出</string>
+    <string name="cat_salary">薪水</string>
+    <string name="cat_bonus">獎金</string>
+    <string name="cat_investment">投資</string>
+    <string name="cat_refund">退款</string>
+    <string name="cat_other_income">其他收入</string>
+
+    <!-- Home -->
+    <string name="monthly_summary">本月</string>
+    <string name="income">收入</string>
+    <string name="expense">支出</string>
+    <string name="balance">結餘</string>
+    <string name="this_month">本月</string>
+    <string name="last_month">上月</string>
+    <string name="recent_transactions">近期交易</string>
+    <string name="see_all">顯示全部</string>
+    <string name="empty_transactions_title">還沒有交易</string>
+    <string name="empty_transactions_body">點擊新增按鈕,記錄您的第一筆交易。</string>
+    <string name="today">今天</string>
+    <string name="yesterday">昨天</string>
+    <string name="budget_progress">預算進度</string>
+    <string name="remaining">剩餘</string>
+    <string name="over_budget">已超預算</string>
+    <string name="spent">已花用</string>
+    <string name="add_transaction">新增交易</string>
+    <string name="edit_transaction">編輯交易</string>
+    <string name="day_total">當日合計</string>
+
+    <!-- Transactions -->
+    <string name="transactions_title">交易記錄</string>
+    <string name="search_hint">搜尋備註或分類</string>
+    <string name="search">搜尋</string>
+    <string name="filters">篩選</string>
+    <string name="filter_type">類型</string>
+    <string name="filter_category">分類</string>
+    <string name="filter_date">日期</string>
+    <string name="filter_amount">金額</string>
+    <string name="all">全部</string>
+    <string name="date_from">起始日</string>
+    <string name="date_to">結束日</string>
+    <string name="amount_min">最小金額</string>
+    <string name="amount_max">最大金額</string>
+    <string name="clear_filters">清除篩選</string>
+    <string name="sort">排序</string>
+    <string name="sort_date_newest">日期(由新到舊)</string>
+    <string name="sort_date_oldest">日期(由舊到新)</string>
+    <string name="sort_amount_highest">金額(由高到低)</string>
+    <string name="sort_amount_lowest">金額(由低到高)</string>
+    <string name="no_results_title">沒有符合的交易</string>
+    <string name="no_results_body">請試著調整搜尋或篩選條件。</string>
+    <string name="results_count">%1$d 筆交易</string>
+    <string name="note">備註</string>
+    <string name="note_optional">備註(選填)</string>
+    <string name="delete_transaction_title">刪除交易?</string>
+    <string name="delete_transaction_body">這筆交易將被永久刪除。</string>
+    <string name="transaction_deleted">已刪除交易</string>
+    <string name="transaction_saved">已儲存交易</string>
+    <string name="transaction_updated">已更新交易</string>
+
+    <!-- Add / edit transaction -->
+    <string name="amount_label">金額</string>
+    <string name="amount_placeholder">0.00</string>
+    <string name="error_amount_required">請輸入金額</string>
+    <string name="error_amount_invalid">金額格式錯誤</string>
+    <string name="error_amount_non_positive">金額必須大於零</string>
+    <string name="error_category_required">請選擇分類</string>
+    <string name="date_label">日期</string>
+    <string name="select_date">選擇日期</string>
+    <string name="recurring_transaction">週期性交易</string>
+    <string name="recurring_transaction_summary">建立重複發生的規則,而非單筆記錄</string>
+    <string name="recurring_rule_created">已建立週期規則</string>
+    <string name="recurring_rule_updated">已更新週期規則</string>
+    <string name="interval">週期</string>
+    <string name="interval_daily">每天</string>
+    <string name="interval_weekly">每週</string>
+    <string name="interval_monthly">每月</string>
+    <string name="interval_yearly">每年</string>
+    <string name="starts_on">開始日</string>
+    <string name="ends_on">結束日</string>
+    <string name="never_ends">不結束</string>
+    <string name="rule_active">啟用中</string>
+    <string name="rule_paused">已暫停</string>
+    <string name="rule_completed">已完成</string>
+    <string name="pause_rule">暫停</string>
+    <string name="resume_rule">恢復</string>
+    <string name="rule_paused_note">暫停期間會跳過應發生的項目,直到您恢復;系統會以下一個預期的日期為準。</string>
+    <string name="delete_rule_title">刪除週期規則?</string>
+    <string name="delete_rule_body">規則將被移除,已由此規則產生的交易會保留。</string>
+    <string name="rule_deleted">已刪除週期規則</string>
+    <string name="next_occurrence">下次發生日</string>
+    <string name="recurring_badge">週期</string>
+    <string name="auto_generated_by_rule">由此週期規則自動產生</string>
+    <string name="recurring_rules_title">週期規則</string>
+
+    <!-- Budgets -->
+    <string name="budgets_title">預算</string>
+    <string name="add_budget">新增預算</string>
+    <string name="edit_budget">編輯預算</string>
+    <string name="budget_total">總預算</string>
+    <string name="budget_category">分類預算</string>
+    <string name="budget_amount_label">預算金額</string>
+    <string name="budget_period">週期</string>
+    <string name="period_monthly">每月</string>
+    <string name="period_weekly">每週</string>
+    <string name="error_budget_amount_required">請輸入預算金額</string>
+    <string name="no_budgets_title">還沒有預算</string>
+    <string name="no_budgets_body">設定預算,讓支出控制在計畫內。</string>
+    <string name="delete_budget_title">刪除預算?</string>
+    <string name="delete_budget_body">此預算將被移除。</string>
+    <string name="budget_saved">已儲存預算</string>
+    <string name="budget_deleted">已刪除預算</string>
+    <string name="budget_used">已使用 %2$s 中的 %1$s</string>
+    <string name="budget_over_by">超出預算 %1$s</string>
+    <string name="budget_remaining">剩餘 %1$s</string>
+    <string name="no_category_budget">未設定分類預算</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">統計</string>
+    <string name="income_vs_expense">收入與支出</string>
+    <string name="category_breakdown">分類明細</string>
+    <string name="daily_trend">每日趨勢</string>
+    <string name="monthly_trend">每月趨勢</string>
+    <string name="no_data">此期間沒有資料</string>
+    <string name="average_daily_expense">日均支出</string>
+    <string name="biggest_category">最大分類</string>
+    <string name="vs_last_month">與上月相比</string>
+    <string name="net_saving">淨額</string>
+    <string name="previous_month">上個月</string>
+    <string name="next_month">下個月</string>
+    <string name="chart_segment">%1$s:%2$s(%3$s)</string>
+    <string name="chart_bar_label">%1$s %2$d 日:%3$s</string>
+    <string name="stats_expense">支出</string>
+    <string name="stats_income">收入</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="appearance">外觀</string>
+    <string name="theme">主題</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+    <string name="dynamic_color">動態顏色</string>
+    <string name="dynamic_color_summary">依桌布產生顏色(Android 12 以上)</string>
+    <string name="language">語言</string>
+    <string name="language_system">系統語言</string>
+    <string name="language_en">English</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_ja">日本語</string>
+    <string name="language_ko">한국어</string>
+    <string name="currency">貨幣</string>
+    <string name="currency_summary">%1$s — 所有金額皆以此貨幣儲存與顯示</string>
+    <string name="data_section">資料</string>
+    <string name="export_csv">匯出 CSV</string>
+    <string name="export_csv_summary">將目前帳本的交易匯出為 CSV 檔案</string>
+    <string name="import_csv">匯入 CSV</string>
+    <string name="import_csv_summary">從 CSV 檔案匯入交易;缺少帳本與分類時會自動建立</string>
+    <string name="backup_json">備份資料</string>
+    <string name="backup_json_summary">匯出所有帳本、分類、交易、預算與規則的完整 JSON 備份</string>
+    <string name="restore_json">從備份還原</string>
+    <string name="restore_json_summary">以 JSON 備份檔案取代目前所有資料</string>
+    <string name="restore_warning_title">還原備份?</string>
+    <string name="restore_warning_body">目前所有資料將被備份內容取代,此操作無法復原。</string>
+    <string name="clear_data">清除所有資料</string>
+    <string name="clear_data_summary">永久刪除此裝置上的所有帳本與交易</string>
+    <string name="clear_data_warning_title">清除所有資料?</string>
+    <string name="clear_data_warning_body">此裝置上的所有帳本、交易、預算與規則將被永久刪除,此操作無法復原。</string>
+    <string name="about">關於</string>
+    <string name="version_label">版本 %1$s</string>
+    <string name="about_summary">完全離線、重視隱私的記帳應用程式。所有資料都只存放在這台裝置上。</string>
+
+    <!-- Import / export feedback -->
+    <string name="import_report_title">匯入結果</string>
+    <string name="import_imported_count">已匯入 %1$d 筆交易</string>
+    <string name="import_error_count">%1$d 筆失敗</string>
+    <string name="row_error">第 %1$d 列:%2$s</string>
+    <string name="err_bad_date">日期「%1$s」無效(請使用 YYYY-MM-DD)</string>
+    <string name="err_bad_amount">金額「%1$s」無效</string>
+    <string name="err_missing_date">缺少日期</string>
+    <string name="err_missing_type">缺少類型</string>
+    <string name="err_bad_type">類型「%1$s」無效(請使用 expense 或 income)</string>
+    <string name="err_missing_category">缺少分類</string>
+    <string name="err_missing_ledger">缺少帳本名稱</string>
+    <string name="err_too_few_columns">欄位不足</string>
+    <string name="err_insert_failed">此列無法儲存</string>
+    <string name="export_done">已完成匯出</string>
+    <string name="backup_done">已儲存備份</string>
+    <string name="restore_done">已還原 %1$d 筆交易</string>
+    <string name="clear_done">已清除所有資料</string>
+    <string name="file_read_error">無法讀取所選檔案</string>
+    <string name="file_write_error">無法寫入所選檔案</string>
+    <string name="import_csv_hint">CSV 欄位:日期(YYYY-MM-DD)、類型(expense/income)、分類、金額、備註、帳本</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_add">新增</string>
+    <string name="cd_edit">編輯</string>
+    <string name="cd_delete">刪除</string>
+    <string name="cd_search">搜尋</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_more_options">更多選項</string>
+    <string name="cd_close">關閉</string>
+    <string name="cd_recurring">週期性交易</string>
+    <string name="cd_over_budget">已超預算</string>
+    <string name="cd_under_budget">在預算內</string>
+    <string name="cd_ledger_switcher">切換帳本</string>
+    <string name="cd_previous_month">上個月</string>
+    <string name="cd_next_month">下個月</string>
+    <string name="cd_filters">篩選</string>
+    <string name="cd_sort">排序</string>
+    <string name="cd_category_icon">%1$s 圖示</string>
+    <string name="cd_expand">展開</string>
+    <string name="cd_collapse">收合</string>
+    <string name="cd_income_arrow">收入</string>
+    <string name="cd_expense_arrow">支出</string>
+
+    <!-- Plurals -->
+    <plurals name="transaction_count">
+        <item quantity="other">%d 筆交易</item>
+    </plurals>
+    <plurals name="row_error_count">
+        <item quantity="other">%d 筆失敗</item>
+    </plurals>
+</resources>

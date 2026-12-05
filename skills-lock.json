@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "android-design": {
+      "commit": "88bb3310beb353aaf58aa28055125957b9355bc4",
+      "computedHash": "18e4d1a8d78d8217f99dce7860a7d69ce1b695df6edca8b6235420a6f7cf4cb6",
+      "skillPath": "plugin/skills/android-design/SKILL.md",
+      "source": "charliesbot/android-design",
+      "sourceType": "github"
+    },
+    "m3e": {
+      "commit": "d797717c3c95c1fda5631a6ecdc73554b3339edf",
+      "computedHash": "bc18591693616356524e560d172cb62215db860fcf87087b23aecb54d62d089e",
+      "skillPath": "SKILL.md",
+      "source": "mfskys/M3E-Skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
