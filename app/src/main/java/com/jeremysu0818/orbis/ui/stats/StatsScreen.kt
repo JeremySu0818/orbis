@@ -1,31 +1,43 @@
 package com.jeremysu0818.orbis.ui.stats
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -111,6 +123,9 @@ class StatsViewModel(
     private val monthFlow = MutableStateFlow(DayUtil.yearMonthOf(DayUtil.today()))
     private val typeFlow = MutableStateFlow(TxnType.EXPENSE)
 
+    /** Locale/currency environment for chart axis labels. */
+    val env = container.environment
+
     val ui: StateFlow<UiState> = combine(
         container.transactionRepository.observeAll(ledgerId),
         container.categoryRepository.observeCategories(ledgerId),
@@ -192,11 +207,6 @@ class StatsViewModel(
         val avgDaily = if (daysInPeriod > 0) expenseTypeAmount / daysInPeriod else 0L
 
         val biggest = slices.firstOrNull()
-        val typeLabel = if (type == TxnType.INCOME) {
-            ctx.getString(R.string.stats_income)
-        } else {
-            ctx.getString(R.string.stats_expense)
-        }
 
         return UiState(
             monthLabel = f.formatMonthYear(month),
@@ -260,13 +270,35 @@ fun StatsScreen(actions: UiActions) {
         StatsViewModel(it, ledgerId)
     }
     val state by vm.ui.collectAsStateWithLifecycle()
+    val env by vm.env.collectAsStateWithLifecycle()
+    // The legend previews the top five categories; "+N" expands the rest.
+    var legendExpanded by rememberSaveable(state.monthLabel, state.breakdownType) {
+        mutableStateOf(false)
+    }
+    // The average follows the selected breakdown type: expense or income.
+    val averageDailyLabel = stringResource(
+        if (state.breakdownType == TxnType.INCOME) {
+            R.string.average_daily_income
+        } else {
+            R.string.average_daily_expense
+        },
+    )
+    // Axis ticks reuse the active locale and currency, compacted for the gutter.
+    val axisAmount: (Long) -> String = { minor ->
+        env.formatters.compactCurrency(minor, env.settings.currencyCode)
+    }
 
-    Scaffold { inner ->
+    // Zero content insets: the root shell's NavigationBar already reserves the
+    // bottom system-bar inset — padding it again here would strand the list
+    // short of the nav bar. The status bar is padded explicitly below, and the
+    // horizontal safe area is kept for landscape cutouts (mirrors HomeScreen).
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { inner ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
-                .statusBarsPadding(),
+                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             // Editorial header: page title + month navigation.
@@ -420,8 +452,17 @@ fun StatsScreen(actions: UiActions) {
                                 },
                             )
                             Spacer(Modifier.width(16.dp))
-                            Column(Modifier.weight(1f)) {
-                                state.slices.take(5).forEach { slice ->
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .animateContentSize(),
+                            ) {
+                                val visible = if (legendExpanded) {
+                                    state.slices
+                                } else {
+                                    state.slices.take(5)
+                                }
+                                visible.forEach { slice ->
                                     ChartLegendRow(
                                         color = categoryChartColor(slice.colorKey),
                                         label = slice.name,
@@ -430,11 +471,37 @@ fun StatsScreen(actions: UiActions) {
                                     )
                                 }
                                 if (state.slices.size > 5) {
-                                    Text(
-                                        text = "+${state.slices.size - 5}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    val hiddenCount = state.slices.size - 5
+                                    TextButton(
+                                        onClick = { legendExpanded = !legendExpanded },
+                                        contentPadding = PaddingValues(
+                                            horizontal = 8.dp,
+                                            vertical = 4.dp,
+                                        ),
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (legendExpanded) {
+                                                Icons.Rounded.ExpandLess
+                                            } else {
+                                                Icons.Rounded.ExpandMore
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = if (legendExpanded) {
+                                                stringResource(R.string.stats_legend_show_less)
+                                            } else {
+                                                stringResource(
+                                                    R.string.stats_legend_show_more,
+                                                    hiddenCount,
+                                                )
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -448,8 +515,7 @@ fun StatsScreen(actions: UiActions) {
                         trailing = state.avgDailyText?.let { avg ->
                             {
                                 Text(
-                                    text = "${stringResource(R.string.average_daily_expense)} " +
-                                        avg,
+                                    text = "$averageDailyLabel $avg",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -487,6 +553,7 @@ fun StatsScreen(actions: UiActions) {
                                     else -> ""
                                 }
                             },
+                            axisValueLabel = axisAmount,
                         )
                     }
                 }
@@ -514,6 +581,7 @@ fun StatsScreen(actions: UiActions) {
                             contentDescription = monthDescription,
                             height = 140.dp,
                             labels = state.monthlyBars.map { it.axisLabel },
+                            axisValueLabel = axisAmount,
                         )
                     }
                 }
@@ -528,7 +596,7 @@ fun StatsScreen(actions: UiActions) {
                     ) {
                         state.avgDailyText?.let { avg ->
                             MetricTile(
-                                label = stringResource(R.string.average_daily_expense),
+                                label = averageDailyLabel,
                                 value = avg,
                                 modifier = Modifier.weight(1f),
                             )
