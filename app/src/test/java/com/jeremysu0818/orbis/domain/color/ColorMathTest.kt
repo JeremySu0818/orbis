@@ -3,6 +3,8 @@ package com.jeremysu0818.orbis.domain.color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.min
 
 class ColorMathTest {
 
@@ -142,5 +144,27 @@ class ColorMathTest {
         assertEquals(CategoryPalette.indexForKey("food"), CategoryPalette.indexForKey("food"))
         assertTrue(CategoryPalette.indexForKey("food") >= 0)
         assertTrue(CategoryPalette.accent(-3, 40) == CategoryPalette.accent(CategoryPalette.HUES.size - 3, 40))
+    }
+
+    @Test
+    fun numericColorKeysResolveDirectlyToPaletteSlots() {
+        // The color picker writes the palette index as the key, so key "n"
+        // must render exactly swatch n (and not a hash of the digit).
+        for (i in CategoryPalette.HUES.indices) {
+            assertEquals(i, CategoryPalette.indexForKey(i.toString()))
+        }
+        // Arbitrary legacy keys keep the stable hash mapping.
+        assertTrue(CategoryPalette.indexForKey("legacy-custom") >= 0)
+    }
+
+    @Test
+    fun neighbouringPaletteSlotsStayWellSeparated() {
+        val hues = CategoryPalette.HUES
+        for (i in hues.indices) {
+            val next = (i + 1) % hues.size
+            val gap = abs(hues[i] - hues[next])
+            val circular = min(gap, 360.0 - gap)
+            assertTrue("hues $i -> $next gap $circular", circular >= 30.0)
+        }
     }
 }

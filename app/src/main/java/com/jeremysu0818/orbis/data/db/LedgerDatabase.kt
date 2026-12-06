@@ -25,7 +25,14 @@ class LedgerDatabase private constructor(context: Context) :
         // here step by step (oldVersion+1 .. newVersion). Destructive
         // recreation is intentionally avoided: user data must survive.
         if (oldVersion < 2) {
-            // placeholder for the first future migration
+            // v2: housing and subscriptions were seeded with the same chart
+            // color key, so both donut segments rendered the same green.
+            // Move subscriptions to the red accent. Only rows still holding
+            // the old seed value change, so user-customized colors survive.
+            db.execSQL(
+                "UPDATE categories SET color_key = '9' " +
+                    "WHERE is_system = 1 AND icon_key = 'subscriptions' AND color_key = '2'",
+            )
         }
     }
 
@@ -36,7 +43,7 @@ class LedgerDatabase private constructor(context: Context) :
 
     companion object {
         const val DB_NAME = "orbis.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
 
         @Volatile
         private var instance: LedgerDatabase? = null
@@ -186,7 +193,7 @@ class LedgerDatabase private constructor(context: Context) :
                 Triple(R.string.cat_shopping, "shopping", "3"),
                 Triple(R.string.cat_education, "education", "5"),
                 Triple(R.string.cat_travel, "travel", "4"),
-                Triple(R.string.cat_subscriptions, "subscriptions", "2"),
+                Triple(R.string.cat_subscriptions, "subscriptions", "9"),
                 Triple(R.string.cat_other_expense, "other_expense", "6"),
             )
             val income = listOf(

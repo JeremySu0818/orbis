@@ -198,6 +198,13 @@ object CategoryPalette {
 
     /** Stable index for a color key string (FNV-1a). */
     fun indexForKey(key: String): Int {
+        // Canonical keys are the palette indices written by the category
+        // color picker ("0".."N-1"). Resolve them directly so the swatch the
+        // user picked in the editor is exactly the color the category,
+        // legend and chart later render. Non-numeric keys (legacy imports,
+        // hand-edited backups) keep the stable FNV-1a hash.
+        val direct = key.toIntOrNull()
+        if (direct != null && direct in HUES.indices) return direct
         var h = 0x811C9DC5.toInt()
         for (ch in key) {
             h = h xor ch.code
