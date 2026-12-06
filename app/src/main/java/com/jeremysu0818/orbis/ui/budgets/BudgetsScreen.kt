@@ -1,6 +1,11 @@
 package com.jeremysu0818.orbis.ui.budgets
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,12 +13,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -35,10 +46,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -291,24 +304,68 @@ fun BudgetsScreen(actions: UiActions) {
     var deleteBudgetTarget by remember { mutableStateOf<BudgetsViewModel.BudgetRow?>(null) }
     var deleteRuleTarget by remember { mutableStateOf<BudgetsViewModel.RuleRow?>(null) }
 
+    // Same scroll-aware behaviour as Home: the extended FAB steps aside while
+    // the list scrolls down (so rule rows stay readable) and springs back on
+    // any scroll up or at the top.
+    val listState = rememberLazyListState()
+    var fabVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            listState.firstVisibleItemIndex to
+                listState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            val scrollingDown = index > previousIndex ||
+                (index == previousIndex && offset > previousOffset)
+            fabVisible = (index == 0 && offset == 0) || !scrollingDown
+            previousIndex = index
+            previousOffset = offset
+        }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.budgets_title)) }) },
         floatingActionButton = {
-            MediumExtendedFloatingActionButton(
-                onClick = { editorTarget = BudgetEditorTarget(null) },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.add_budget)) },
-                expanded = true,
-                modifier = Modifier.testTag("budget_add_fab"),
-            )
+            AnimatedVisibility(
+                visible = fabVisible,
+                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                    scaleIn(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        initialScale = 0.8f,
+                    ),
+                exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleOut(
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        targetScale = 0.8f,
+                    ),
+            ) {
+                MediumExtendedFloatingActionButton(
+                    onClick = { editorTarget = BudgetEditorTarget(null) },
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.add_budget)) },
+                    expanded = true,
+                    modifier = Modifier.testTag("budget_add_fab"),
+                )
+            }
         },
+        // Zero content insets: the root shell's NavigationBar already reserves
+        // the bottom system-bar inset — padding it again here would strand the
+        // list short of the nav bar. Horizontal safe area kept for cutouts.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
+        // Only the top bar height pads the viewport: the FAB floats over the
+        // list (standard M3 pattern) and the scrollable area reaches the nav
+        // bar. Reserving the FAB band *and* extra bottom padding outside the
+        // viewport instead stranded the last rows in a dead zone above the
+        // nav bar, so content appeared clipped before the bar.
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner)
-                .padding(bottom = 88.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+                .padding(top = inner.calculateTopPadding())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            state = listState,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 120.dp),
         ) {
             if (state.budgets.isEmpty() && state.rules.isEmpty()) {
                 item {

@@ -1,6 +1,11 @@
 package com.jeremysu0818.orbis.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,10 +53,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -257,16 +265,50 @@ fun HomeScreen(
         env.formatters.formatMonthYear(DayUtil.yearMonthOf(today))
     }
 
+    // The extended FAB steps aside while the ledger scrolls down so it never
+    // covers a transaction amount, and springs back on any scroll up (or at
+    // the top). The list keeps a 96dp bottom inset so the last row clears it.
+    val transactionListState = rememberLazyListState()
+    var fabVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(transactionListState) {
+        var previousIndex = transactionListState.firstVisibleItemIndex
+        var previousOffset = transactionListState.firstVisibleItemScrollOffset
+        snapshotFlow {
+            transactionListState.firstVisibleItemIndex to
+                transactionListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            val scrollingDown = index > previousIndex ||
+                (index == previousIndex && offset > previousOffset)
+            fabVisible = (index == 0 && offset == 0) || !scrollingDown
+            previousIndex = index
+            previousOffset = offset
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            MediumExtendedFloatingActionButton(
-                onClick = { actions.openEditor(EditorRequest()) },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.add_transaction)) },
-                expanded = true,
-                modifier = Modifier.testTag("home_add_fab"),
-            )
+            AnimatedVisibility(
+                visible = fabVisible,
+                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                    scaleIn(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        initialScale = 0.8f,
+                    ),
+                exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleOut(
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        targetScale = 0.8f,
+                    ),
+            ) {
+                MediumExtendedFloatingActionButton(
+                    onClick = { actions.openEditor(EditorRequest()) },
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.add_transaction)) },
+                    expanded = true,
+                    modifier = Modifier.testTag("home_add_fab"),
+                )
+            }
         },
     ) { inner ->
         BoxWithConstraints(
@@ -299,6 +341,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .padding(bottom = 96.dp),
+                        state = transactionListState,
                         contentPadding = PaddingValues(bottom = 24.dp),
                     ) {
                         item {
@@ -316,6 +359,7 @@ fun HomeScreen(
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
                         .align(Alignment.TopCenter),
+                    state = transactionListState,
                     contentPadding = PaddingValues(bottom = 96.dp),
                 ) {
                     item {
