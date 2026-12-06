@@ -152,14 +152,14 @@ fun OrbisRoot() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    // Drill-in routes (transactions / ledgers / categories) own no navigation
-    // slot, so system back is their only escape hatch besides an up button.
-    // Handle it here; on top-level destinations back must stay free so the
-    // activity can leave the app.
-    val drillIn = currentRoute == Routes.TRANSACTIONS ||
-        currentRoute == Routes.LEDGERS ||
-        currentRoute == Routes.CATEGORIES
-    BackHandler(enabled = drillIn) { navController.popBackStack() }
+    // System back pops the nav stack whenever there is anything above the
+    // start destination (pushed tabs like transactions or a budgets page
+    // opened via 顯示全部, plus the drill-in routes). On Home the stack is
+    // one deep, so back stays free to leave the app. Dialogs (editor sheet,
+    // filter sheet) consume back before this ever sees it.
+    BackHandler(enabled = navController.previousBackStackEntry != null) {
+        navController.popBackStack()
+    }
 
     val actions = remember(snackbarHostState, navController) {
         UiActions(
@@ -172,10 +172,15 @@ fun OrbisRoot() {
     val ledgerId = root.ledger?.id ?: Ledger.NO_ID
 
     fun select(dest: String) {
+        // Plain pop-to-start + singleTop. The saveState/restoreState variants
+        // resurrect saved back-stack entries and, combined with launchSingleTop,
+        // no-op or swap tabs when the selected slot is tapped from a pushed
+        // route (home → 顯示全部 → budgets → home trap). Screen state lives in
+        // per-entry ViewModels, which pop discards regardless, so saving the
+        // entry buys nothing here.
         navController.navigate(dest) {
-            popUpTo(Routes.HOME) { saveState = true }
+            popUpTo(Routes.HOME) { inclusive = false }
             launchSingleTop = true
-            restoreState = true
         }
     }
 
