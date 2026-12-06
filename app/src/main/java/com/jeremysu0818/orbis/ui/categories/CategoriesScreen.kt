@@ -25,17 +25,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +66,7 @@ import com.jeremysu0818.orbis.ui.UiActions
 import com.jeremysu0818.orbis.ui.components.AppAlertDialog
 import com.jeremysu0818.orbis.ui.components.CategoryBadge
 import com.jeremysu0818.orbis.ui.components.ConfirmDialog
+import com.jeremysu0818.orbis.ui.components.ConnectedToggleGroup
 import com.jeremysu0818.orbis.ui.components.EmptyState
 import com.jeremysu0818.orbis.ui.icons.CategoryIcons
 import com.jeremysu0818.orbis.ui.orbisViewModel
@@ -226,13 +228,14 @@ fun CategoriesScreen(actions: UiActions) {
             )
         },
         floatingActionButton = {
-            androidx.compose.material3.ExtendedFloatingActionButton(
+            MediumExtendedFloatingActionButton(
                 onClick = {
                     createError = null
                     editorTarget = CategoryEditorTarget(existing = null, type = typeFilter)
                 },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.new_category)) },
+                expanded = true,
             )
         },
     ) { inner ->
@@ -241,21 +244,19 @@ fun CategoriesScreen(actions: UiActions) {
                 .fillMaxSize()
                 .padding(inner),
         ) {
-            Row(
+            ConnectedToggleGroup(
+                options = listOf(TxnType.EXPENSE, TxnType.INCOME),
+                selectedIndex = { if (typeFilter == TxnType.INCOME) 1 else 0 },
+                onSelect = { index ->
+                    typeFilter = if (index == 1) TxnType.INCOME else TxnType.EXPENSE
+                },
+                labelOf = { type ->
+                    stringResource(
+                        if (type == TxnType.INCOME) R.string.income else R.string.expense,
+                    )
+                },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = typeFilter == TxnType.EXPENSE,
-                    onClick = { typeFilter = TxnType.EXPENSE },
-                    label = { Text(stringResource(R.string.expense)) },
-                )
-                FilterChip(
-                    selected = typeFilter == TxnType.INCOME,
-                    onClick = { typeFilter = TxnType.INCOME },
-                    label = { Text(stringResource(R.string.income)) },
-                )
-            }
+            )
             if (visible.isEmpty()) {
                 EmptyState(
                     icon = CategoryIcons.iconFor("other_expense"),
@@ -268,18 +269,32 @@ fun CategoriesScreen(actions: UiActions) {
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 88.dp,
+                    ),
                 ) {
-                    items(visible, key = { it.id }) { category ->
-                        CategoryCard(
-                            category = category,
-                            onEdit = {
-                                createError = null
-                                editorTarget = CategoryEditorTarget(category, category.type)
-                            },
-                            onDelete = { deleteTarget = category },
-                        )
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.largeIncreased)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        ) {
+                            visible.forEach { category ->
+                                CategoryRow(
+                                    category = category,
+                                    onEdit = {
+                                        createError = null
+                                        editorTarget = CategoryEditorTarget(category, category.type)
+                                    },
+                                    onDelete = { deleteTarget = category },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -350,54 +365,53 @@ private fun IconButtonBack(actions: UiActions) {
     }
 }
 
+/** One category row inside the consolidated container. */
 @Composable
-private fun CategoryCard(
+private fun CategoryRow(
     category: Category,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onEdit),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .clickable(onClick = onEdit)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CategoryBadge(
-                iconKey = category.iconKey,
-                colorKey = category.colorKey,
-                contentDescription = null,
+        CategoryBadge(
+            iconKey = category.iconKey,
+            colorKey = category.colorKey,
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.titleSmall,
             )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            if (category.isSystem) {
                 Text(
-                    text = category.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    text = stringResource(R.string.system_badge),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (category.isSystem) {
-                    Text(
-                        text = stringResource(R.string.system_badge),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            TextButton(onClick = onEdit) {
-                Text(stringResource(R.string.action_edit))
-            }
-            if (!category.isSystem) {
-                TextButton(onClick = onDelete) {
-                    Text(
-                        stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+        }
+        IconButton(onClick = onEdit) {
+            Icon(
+                Icons.Rounded.Edit,
+                contentDescription = stringResource(R.string.action_edit),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!category.isSystem) {
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Rounded.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }
@@ -408,6 +422,10 @@ data class CategoryEditorTarget(
     val type: TxnType,
 )
 
+@OptIn(
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+)
 @Composable
 private fun CategoryEditDialog(
     target: CategoryEditorTarget,
@@ -450,24 +468,24 @@ private fun CategoryEditDialog(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = type == TxnType.EXPENSE,
-                    onClick = { type = TxnType.EXPENSE },
-                    label = { Text(stringResource(R.string.expense)) },
-                )
-                FilterChip(
-                    selected = type == TxnType.INCOME,
-                    onClick = { type = TxnType.INCOME },
-                    label = { Text(stringResource(R.string.income)) },
-                )
-            }
+            ConnectedToggleGroup(
+                options = listOf(TxnType.EXPENSE, TxnType.INCOME),
+                selectedIndex = { if (type == TxnType.INCOME) 1 else 0 },
+                onSelect = { index ->
+                    type = if (index == 1) TxnType.INCOME else TxnType.EXPENSE
+                },
+                labelOf = { txnType ->
+                    stringResource(
+                        if (txnType == TxnType.INCOME) R.string.income else R.string.expense,
+                    )
+                },
+            )
 
             Text(
                 text = stringResource(R.string.pick_icon),
                 style = MaterialTheme.typography.labelLarge,
             )
-            // Icon grid (5 columns)
+            // Icon grid (5 columns) in squircle cells — the app's container motif.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 CategoryIcons.ALL.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -477,7 +495,7 @@ private fun CategoryEditDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
-                                    .clip(CircleShape)
+                                    .clip(MaterialShapes.Cookie4Sided.toShape())
                                     .background(
                                         if (selected) {
                                             MaterialTheme.colorScheme.primaryContainer

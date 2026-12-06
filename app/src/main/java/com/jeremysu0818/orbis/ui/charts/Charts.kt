@@ -23,10 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.min
 
 /** One arc of the donut chart. */
@@ -126,16 +129,25 @@ fun BarChart(
     barColor: Color = MaterialTheme.colorScheme.primary,
     baselineColor: Color = MaterialTheme.colorScheme.outlineVariant,
     cornerRadius: Dp = 3.dp,
+    /**
+     * Axis captions, one per bar (empty strings skip a slot). Drawn in a band
+     * under the baseline so sparse series stay readable.
+     */
+    labels: List<String> = emptyList(),
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
+    val density = LocalDensity.current
+    val labelBand = with(density) { 18.dp.toPx() }
+    val labelSize = with(density) { 10.sp.toPx() }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
+            .height(height + 18.dp)
             .semantics(mergeDescendants = true) {
                 this.contentDescription = contentDescription
             },
     ) {
-        val baselineY = size.height - 1f
+        val baselineY = size.height - labelBand
         // Baseline
         drawLine(
             color = baselineColor,
@@ -151,7 +163,7 @@ fun BarChart(
         val radius = cornerRadius.toPx().coerceAtMost(barWidth / 2f)
 
         for ((index, bar) in bars.withIndex()) {
-            val barHeight = (bar.value / maxValue) * (size.height - 8f)
+            val barHeight = (bar.value / maxValue) * (baselineY - 8f)
             val left = index * (barWidth + gap) + gap / 2f
             val top = baselineY - barHeight.coerceAtLeast(if (bar.value > 0) 2f else 0f)
             if (bar.value > 0) {
@@ -168,6 +180,21 @@ fun BarChart(
                     radius = 1.5f,
                     center = Offset(left + barWidth / 2f, baselineY - 1.5f),
                 )
+            }
+        }
+
+        if (labels.size == bars.size && labels.any { it.isNotEmpty() }) {
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true
+                isUnderlineText = false
+                color = labelColor.toArgb()
+                textSize = labelSize
+                textAlign = android.graphics.Paint.Align.CENTER
+            }
+            labels.forEachIndexed { index, text ->
+                if (text.isEmpty()) return@forEachIndexed
+                val center = index * (barWidth + gap) + gap / 2f + barWidth / 2f
+                drawContext.canvas.nativeCanvas.drawText(text, center, baselineY + labelSize, paint)
             }
         }
     }

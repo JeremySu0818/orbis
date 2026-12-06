@@ -7,7 +7,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -100,6 +102,11 @@ class AppFlowTest {
         // Enable the recurring switch.
         composeRule.onNodeWithTag("recurring_switch").performClick()
         composeRule.onNodeWithText(str(R.string.cat_transport)).performClick()
+        // The recurring section makes the sheet taller than the viewport,
+        // so the save button sits below the fold (and under the keyboard).
+        // performClick() injects a real tap at the node's center, which
+        // would miss; scroll it into view first, like a user would.
+        composeRule.onNodeWithTag("save_button").performScrollTo()
         composeRule.onNodeWithTag("save_button").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -137,8 +144,7 @@ class AppFlowTest {
         composeRule.onNodeWithTag("home_add_fab").performClick()
         composeRule.onNodeWithTag("amount_field").performTextInput("42")
         // Dismiss the sheet without saving.
-        Espresso.pressBack()
-        composeRule.waitForIdle()
+        dismissEditorSheet()
 
         composeRule.onNodeWithTag("home_add_fab").performClick()
         // The editor must not leak the previous session's state.
@@ -147,8 +153,22 @@ class AppFlowTest {
         val field = composeRule.onNodeWithTag("amount_field")
             .fetchSemanticsNode()
         assertEquals("", field.config[SemanticsProperties.EditableText].text)
+        dismissEditorSheet()
+    }
+
+    /**
+     * Closes the editor sheet. The first BACK only hides the keyboard while
+     * a field is focused, so press again if the sheet is still composed.
+     */
+    private fun dismissEditorSheet() {
         Espresso.pressBack()
         composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("amount_field")
+                .fetchSemanticsNodes().isNotEmpty()
+        ) {
+            Espresso.pressBack()
+            composeRule.waitForIdle()
+        }
     }
 
     @Test

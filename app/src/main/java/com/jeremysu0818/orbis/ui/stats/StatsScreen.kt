@@ -10,30 +10,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,12 +51,14 @@ import com.jeremysu0818.orbis.ui.charts.BarDatum
 import com.jeremysu0818.orbis.ui.charts.ChartLegendRow
 import com.jeremysu0818.orbis.ui.charts.DonutChart
 import com.jeremysu0818.orbis.ui.charts.DonutSegment
-import com.jeremysu0818.orbis.ui.charts.StatLine
 import com.jeremysu0818.orbis.ui.components.CategoryBadge
+import com.jeremysu0818.orbis.ui.components.ConnectedToggleGroup
 import com.jeremysu0818.orbis.ui.components.EmptyState
+import com.jeremysu0818.orbis.ui.components.MetricTile
 import com.jeremysu0818.orbis.ui.components.SectionHeader
 import com.jeremysu0818.orbis.ui.orbisViewModel
 import com.jeremysu0818.orbis.ui.theme.categoryChartColor
+import com.jeremysu0818.orbis.ui.theme.moneyStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +89,8 @@ class StatsViewModel(
         val label: String,
         val value: Float,
         val description: String,
+        /** Short caption for the chart axis (empty skips the slot). */
+        val axisLabel: String = "",
     )
 
     data class UiState(
@@ -166,11 +169,16 @@ class StatsViewModel(
         val monthly = Statistics.monthlyTotals(entries, month, 6)
         val monthlyBars = monthly.map { m ->
             val value = if (type == TxnType.INCOME) m.incomeMinor else m.expenseMinor
+            val shortMonth = java.time.Month.of(m.monthValue).getDisplayName(
+                java.time.format.TextStyle.SHORT,
+                environment.locale,
+            )
             BarRow(
                 label = f.formatMonthYear(YearMonth.of(m.year, m.monthValue)),
                 value = value.toFloat(),
                 description = "${f.formatMonthYear(YearMonth.of(m.year, m.monthValue))}: " +
                     f.currency(value.toLong(), currency),
+                axisLabel = shortMonth,
             )
         }
 
@@ -228,6 +236,11 @@ class StatsViewModel(
 // Screen
 // ---------------------------------------------------------------------------
 
+/**
+ * Stats: an editorial month header (no app bar — the month *is* the title),
+ * three metric tiles with the net emphasized, and charts that read like
+ * almanac plates.
+ */
 @Composable
 fun StatsScreen(actions: UiActions) {
     val ctx = LocalContext.current
@@ -248,66 +261,76 @@ fun StatsScreen(actions: UiActions) {
     }
     val state by vm.ui.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.stats_title)) }) },
-    ) { inner ->
+    Scaffold { inner ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner),
-            contentPadding = PaddingValues(bottom = 24.dp),
+                .padding(inner)
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            // Month selector
+            // Editorial header: page title + month navigation.
             item {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
                 ) {
-                    IconButton(onClick = vm::previousMonth) {
-                        Icon(
-                            Icons.Rounded.ChevronLeft,
-                            contentDescription = stringResource(R.string.cd_previous_month),
-                        )
-                    }
                     Text(
-                        text = state.monthLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        text = stringResource(R.string.stats_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { heading() },
                     )
-                    IconButton(onClick = vm::nextMonth, enabled = state.canGoNext) {
-                        Icon(
-                            Icons.Rounded.ChevronRight,
-                            contentDescription = stringResource(R.string.cd_next_month),
+                    Spacer(Modifier.size(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = state.monthLabel,
+                            style = moneyStyle(MaterialTheme.typography.titleMedium),
+                            modifier = Modifier.weight(1f, fill = false),
                         )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = vm::previousMonth) {
+                            Icon(
+                                Icons.Rounded.ChevronLeft,
+                                contentDescription = stringResource(R.string.cd_previous_month),
+                            )
+                        }
+                        IconButton(onClick = vm::nextMonth, enabled = state.canGoNext) {
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = stringResource(R.string.cd_next_month),
+                            )
+                        }
                     }
                 }
             }
 
-            // Summary card
+            // Metric tiles: net gets the emphasized container.
             item {
-                Card(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        StatColumn(stringResource(R.string.income), state.incomeText)
-                        StatColumn(stringResource(R.string.expense), state.expenseText)
-                        StatColumn(stringResource(R.string.net_saving), state.netText, emphasized = true)
-                    }
+                    MetricTile(
+                        label = stringResource(R.string.income),
+                        value = state.incomeText,
+                        icon = Icons.Rounded.ArrowDownward,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricTile(
+                        label = stringResource(R.string.expense),
+                        value = state.expenseText,
+                        icon = Icons.Rounded.ArrowUpward,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MetricTile(
+                        label = stringResource(R.string.net_saving),
+                        value = state.netText,
+                        emphasized = true,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 
@@ -320,32 +343,34 @@ fun StatsScreen(actions: UiActions) {
                     )
                 }
             } else {
-                // Breakdown type toggle
+                // Breakdown type: connected single-choice group.
                 item {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = state.breakdownType == TxnType.EXPENSE,
-                            onClick = { vm.setType(TxnType.EXPENSE) },
-                            label = { Text(stringResource(R.string.stats_expense)) },
-                        )
-                        FilterChip(
-                            selected = state.breakdownType == TxnType.INCOME,
-                            onClick = { vm.setType(TxnType.INCOME) },
-                            label = { Text(stringResource(R.string.stats_income)) },
-                        )
-                    }
+                    ConnectedToggleGroup(
+                        options = listOf(TxnType.EXPENSE, TxnType.INCOME),
+                        selectedIndex = {
+                            if (state.breakdownType == TxnType.INCOME) 1 else 0
+                        },
+                        onSelect = { index ->
+                            vm.setType(
+                                if (index == 1) TxnType.INCOME else TxnType.EXPENSE,
+                            )
+                        },
+                        labelOf = { type ->
+                            stringResource(
+                                if (type == TxnType.INCOME) R.string.stats_income
+                                else R.string.stats_expense,
+                            )
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
                 }
 
-                // Donut + legend
+                // Donut + legend, total in the middle.
                 if (state.slices.isNotEmpty()) {
                     item {
                         SectionHeader(text = stringResource(R.string.category_breakdown))
                     }
                     item {
-                        val dark = com.jeremysu0818.orbis.ui.theme.LocalDarkTheme.current
                         val segments = state.slices.map { slice ->
                             DonutSegment(
                                 fraction = slice.fraction,
@@ -362,13 +387,37 @@ fun StatsScreen(actions: UiActions) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             DonutChart(
                                 segments = segments,
                                 contentDescription = description,
                                 chartSize = 150.dp,
+                                center = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = stringResource(
+                                                if (state.breakdownType == TxnType.INCOME) {
+                                                    R.string.stats_income
+                                                } else {
+                                                    R.string.stats_expense
+                                                },
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = if (state.breakdownType == TxnType.INCOME) {
+                                                state.incomeText
+                                            } else {
+                                                state.expenseText
+                                            },
+                                            style = moneyStyle(MaterialTheme.typography.titleSmall),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                },
                             )
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
@@ -392,14 +441,30 @@ fun StatsScreen(actions: UiActions) {
                     }
                 }
 
-                // Daily trend
-                item { SectionHeader(text = stringResource(R.string.daily_trend)) }
+                // Daily trend with the daily average in the header.
+                item {
+                    SectionHeader(
+                        text = stringResource(R.string.daily_trend),
+                        trailing = state.avgDailyText?.let { avg ->
+                            {
+                                Text(
+                                    text = "${stringResource(R.string.average_daily_expense)} " +
+                                        avg,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
+                    )
+                }
                 item {
                     val barDescription = state.dailyBars
                         .filter { it.value > 0f }
                         .joinToString("; ") { it.description }
                         .ifEmpty { ctx.getString(R.string.no_data) }
-                    Box(Modifier.padding(horizontal = 16.dp)) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         BarChart(
                             bars = state.dailyBars.map { row ->
                                 BarDatum(
@@ -414,74 +479,70 @@ fun StatsScreen(actions: UiActions) {
                             },
                             contentDescription = barDescription,
                             height = 140.dp,
+                            // Sparse axis: first, middle and last day only.
+                            labels = state.dailyBars.mapIndexed { index, row ->
+                                val last = state.dailyBars.lastIndex
+                                when (index) {
+                                    0, last, state.dailyBars.size / 2 -> row.label
+                                    else -> ""
+                                }
+                            },
                         )
                     }
                 }
 
-                // Monthly trend
+                // Monthly trend.
                 item { SectionHeader(text = stringResource(R.string.monthly_trend)) }
                 item {
                     val monthDescription = state.monthlyBars
                         .filter { it.value > 0f }
                         .joinToString("; ") { it.description }
                         .ifEmpty { ctx.getString(R.string.no_data) }
-                    Box(Modifier.padding(horizontal = 16.dp)) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         BarChart(
                             bars = state.monthlyBars.map { row ->
                                 BarDatum(
                                     value = row.value,
-                                    color = MaterialTheme.colorScheme.secondary,
+                                    color = if (state.breakdownType == TxnType.INCOME) {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
                                     description = row.description,
                                 )
                             },
                             contentDescription = monthDescription,
                             height = 140.dp,
+                            labels = state.monthlyBars.map { it.axisLabel },
                         )
                     }
                 }
 
-                // Averages
+                // Derived stats as quiet tiles.
                 item {
-                    Card(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(Modifier.padding(16.dp)) {
-                            state.avgDailyText?.let {
-                                StatLine(stringResource(R.string.average_daily_expense), it)
-                            }
-                            state.biggestCategoryText?.let {
-                                StatLine(stringResource(R.string.biggest_category), it)
-                            }
+                        state.avgDailyText?.let { avg ->
+                            MetricTile(
+                                label = stringResource(R.string.average_daily_expense),
+                                value = avg,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        state.biggestCategoryText?.let { biggest ->
+                            MetricTile(
+                                label = stringResource(R.string.biggest_category),
+                                value = biggest,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun StatColumn(label: String, value: String, emphasized: Boolean = false) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = if (emphasized) {
-                MaterialTheme.typography.titleMedium
-            } else {
-                MaterialTheme.typography.titleSmall
-            },
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold,
-            maxLines = 1,
-        )
     }
 }

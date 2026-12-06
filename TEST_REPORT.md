@@ -1,6 +1,6 @@
 # Orbis test report
 
-Generated: 2026-12-05 11:16:36 UTC
+Generated: 2026-12-06 14:00:46 UTC (re-run after the UI redesign)
 
 All numbers below are parsed from the raw JUnit XML produced by the Gradle
 test tasks; no test was hand-counted.
@@ -65,3 +65,31 @@ test tasks; no test was hand-counted.
   currency defaults and zero-decimal currencies (JPY `¥0`, KRW `₩0`).
 - Light and dark themes, plus dynamic color on/off (brand teal scheme) verified by screenshots.
 - Release APK signed with the project keystore and verified with `apksigner verify --print-certs`.
+
+## Redesign verification (2026-12-06)
+
+Screenshot matrix captured and reviewed on the emulator (Pixel_10_Pro_XL, API 37):
+
+- All screens (home, transactions + filter sheet, stats, budgets, settings, ledgers,
+  categories, editor sheet, dialogs) in zh-TW light and dark, and in English.
+- Dynamic color on/off and the theme dialog verified in both directions.
+- Window-size pass: compact (bottom bar), 533dp (still compact — medium starts at 600dp),
+  medium (collapsed `WideNavigationRail`), expanded landscape (two-pane home + max-width
+  column), 3200x1800 (expanded two-pane confirmed).
+- Editor flows re-verified by hand end-to-end: plain save, recurring rule save (rule listed
+  on Budgets with its interval, first due occurrence materialized on Home), delete with
+  confirmation, swipe-to-dismiss.
+
+## Test harness notes
+
+Two `AppFlowTest` cases failed on this emulator both before and after the redesign
+(the pre-redesign baseline failed four of them). Root causes were harness artifacts, not
+app regressions, and the tests were made environment-robust:
+
+- `performClick()` injects a real tap at the node's screen center. With the keyboard open
+  and the recurring section expanded, the editor's save button sits below the sheet fold,
+  so the tap missed. `addRecurringTransaction_ruleShownOnBudgets` now calls
+  `performScrollTo()` on the save button first, mirroring what a user does.
+- The first `Espresso.pressBack()` only hides the keyboard while a field is focused, so
+  `reopenAddSheet_startsEmpty` now presses again only if the sheet is still composed
+  (`dismissEditorSheet()`), keeping the "reopen starts empty" contract intact.

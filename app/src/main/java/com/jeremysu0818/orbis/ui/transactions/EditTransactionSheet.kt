@@ -1,6 +1,5 @@
 package com.jeremysu0818.orbis.ui.transactions
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,10 +26,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,9 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -60,9 +59,13 @@ import com.jeremysu0818.orbis.domain.model.RuleStatus
 import com.jeremysu0818.orbis.domain.model.TransactionEntry
 import com.jeremysu0818.orbis.domain.model.TxnType
 import com.jeremysu0818.orbis.ui.EditorRequest
+import com.jeremysu0818.orbis.ui.components.CategoryBadge
 import com.jeremysu0818.orbis.ui.components.ConfirmDialog
+import com.jeremysu0818.orbis.ui.components.ConnectedToggleGroup
+import com.jeremysu0818.orbis.ui.components.DateFieldRow
 import com.jeremysu0818.orbis.ui.components.EpochDayPickerDialog
 import com.jeremysu0818.orbis.ui.orbisViewModel
+import com.jeremysu0818.orbis.ui.theme.amountInputStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -408,6 +411,10 @@ class EditorViewModel(
 // Sheet UI
 // ---------------------------------------------------------------------------
 
+/**
+ * The add/edit sheet: a hero amount input carries the session, with type and
+ * interval as connected toggle groups and categories as badged chips.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditTransactionSheet(
@@ -454,9 +461,8 @@ fun EditTransactionSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            VerticalDragHandle(Modifier.padding(vertical = 4.dp))
             Text(
                 text = when {
                     state.isRuleMode -> stringResource(R.string.recurring_rules_title)
@@ -464,54 +470,75 @@ fun EditTransactionSheet(
                     else -> stringResource(R.string.add_transaction)
                 },
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
             )
 
-            // Type
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = state.type == TxnType.EXPENSE,
-                    onClick = { vm.setType(TxnType.EXPENSE) },
-                    label = { Text(stringResource(R.string.expense)) },
-                )
-                FilterChip(
-                    selected = state.type == TxnType.INCOME,
-                    onClick = { vm.setType(TxnType.INCOME) },
-                    label = { Text(stringResource(R.string.income)) },
-                )
-            }
-
-            // Amount
-            OutlinedTextField(
-                value = state.amountText,
-                onValueChange = vm::setAmount,
-                label = { Text(stringResource(R.string.amount_label)) },
-                placeholder = { Text(stringResource(R.string.amount_placeholder)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                isError = state.amountErrorRes != null,
-                supportingText = state.amountErrorRes?.let { res ->
-                    { Text(stringResource(res), color = MaterialTheme.colorScheme.error) }
+            // Type: connected single-choice group.
+            ConnectedToggleGroup(
+                options = listOf(TxnType.EXPENSE, TxnType.INCOME),
+                selectedIndex = { if (state.type == TxnType.INCOME) 1 else 0 },
+                onSelect = { index ->
+                    vm.setType(if (index == 1) TxnType.INCOME else TxnType.EXPENSE)
                 },
-                trailingIcon = {
-                    Text(
-                        text = state.currencyCode,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 12.dp),
+                labelOf = { type ->
+                    stringResource(
+                        if (type == TxnType.INCOME) R.string.income else R.string.expense,
                     )
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("amount_field"),
             )
 
-            // Category
+            // Hero amount: oversized numeral, no box; the error text below
+            // carries validation state.
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = state.currencyCode,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 10.dp),
+                    )
+                    OutlinedTextField(
+                        value = state.amountText,
+                        onValueChange = vm::setAmount,
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.amount_placeholder),
+                                style = amountInputStyle(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        textStyle = amountInputStyle(),
+                        isError = state.amountErrorRes != null,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            disabledBorderColor = Color.Transparent,
+                            errorBorderColor = Color.Transparent,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("amount_field"),
+                    )
+                }
+                state.amountErrorRes?.let { res ->
+                    Text(
+                        text = stringResource(res),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+
+            // Category chips with squircle badges.
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.filter_category),
                         style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onManageCategories) {
@@ -526,7 +553,16 @@ fun EditTransactionSheet(
                         FilterChip(
                             selected = state.categoryId == category.id,
                             onClick = { vm.setCategory(category.id) },
-                            label = { Text(category.name) },
+                            label = { Text(category.name, maxLines = 1) },
+                            leadingIcon = {
+                                CategoryBadge(
+                                    iconKey = category.iconKey,
+                                    colorKey = category.colorKey,
+                                    contentDescription = null,
+                                    size = 22.dp,
+                                    iconSize = 14.dp,
+                                )
+                            },
                         )
                     }
                 }
@@ -541,18 +577,14 @@ fun EditTransactionSheet(
 
             // Date (transaction mode only)
             if (!state.isRuleMode) {
-                OutlinedTextField(
+                DateFieldRow(
+                    label = stringResource(R.string.date_label),
                     value = env.formatters.mediumDate.format(DayUtil.ofEpochDay(state.dateEpochDay)),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.date_label)) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .clickable {
-                            dateTarget = DateTarget.TRANSACTION
-                            showDatePicker = true
-                        }
-                        .fillMaxWidth(),
+                    placeholder = DayUtil.ofEpochDay(state.dateEpochDay).toString(),
+                    onClick = {
+                        dateTarget = DateTarget.TRANSACTION
+                        showDatePicker = true
+                    },
                 )
             }
 
@@ -592,28 +624,22 @@ fun EditTransactionSheet(
                 Text(
                     text = stringResource(R.string.interval),
                     style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IntervalType.entries.forEach { interval ->
-                        FilterChip(
-                            selected = state.interval == interval,
-                            onClick = { vm.setInterval(interval) },
-                            label = { Text(stringResource(intervalLabelRes(interval))) },
-                        )
-                    }
-                }
-                OutlinedTextField(
+                ConnectedToggleGroup(
+                    options = IntervalType.entries.toList(),
+                    selectedIndex = { IntervalType.entries.indexOf(state.interval) },
+                    onSelect = { index -> vm.setInterval(IntervalType.entries[index]) },
+                    labelOf = { interval -> stringResource(intervalLabelRes(interval)) },
+                )
+                DateFieldRow(
+                    label = stringResource(R.string.starts_on),
                     value = env.formatters.mediumDate.format(DayUtil.ofEpochDay(state.startOn)),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.starts_on)) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .clickable {
-                            dateTarget = DateTarget.START
-                            showDatePicker = true
-                        }
-                        .fillMaxWidth(),
+                    placeholder = state.startOn.toString(),
+                    onClick = {
+                        dateTarget = DateTarget.START
+                        showDatePicker = true
+                    },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -624,20 +650,16 @@ fun EditTransactionSheet(
                     Switch(checked = state.hasEnd, onCheckedChange = vm::setHasEnd)
                 }
                 if (state.hasEnd) {
-                    OutlinedTextField(
+                    DateFieldRow(
+                        label = stringResource(R.string.ends_on),
                         value = state.endOn?.let {
                             env.formatters.mediumDate.format(DayUtil.ofEpochDay(it))
                         }.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.ends_on)) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .clickable {
-                                dateTarget = DateTarget.END
-                                showDatePicker = true
-                            }
-                            .fillMaxWidth(),
+                        placeholder = state.endOn?.toString().orEmpty(),
+                        onClick = {
+                            dateTarget = DateTarget.END
+                            showDatePicker = true
+                        },
                     )
                 }
             }

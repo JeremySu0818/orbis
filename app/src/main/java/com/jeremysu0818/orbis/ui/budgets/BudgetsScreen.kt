@@ -1,5 +1,7 @@
 package com.jeremysu0818.orbis.ui.budgets
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -20,21 +21,18 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,10 +41,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -69,9 +67,12 @@ import com.jeremysu0818.orbis.ui.UiActions
 import com.jeremysu0818.orbis.ui.components.AppAlertDialog
 import com.jeremysu0818.orbis.ui.components.CategoryBadge
 import com.jeremysu0818.orbis.ui.components.ConfirmDialog
+import com.jeremysu0818.orbis.ui.components.ConnectedToggleGroup
+import com.jeremysu0818.orbis.ui.components.DateFieldRow
 import com.jeremysu0818.orbis.ui.components.EmptyState
 import com.jeremysu0818.orbis.ui.components.SectionHeader
 import com.jeremysu0818.orbis.ui.orbisViewModel
+import com.jeremysu0818.orbis.ui.theme.moneyStyle
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -261,6 +262,10 @@ private fun intervalLabelResFor(interval: com.jeremysu0818.orbis.domain.model.In
 // Screen
 // ---------------------------------------------------------------------------
 
+/**
+ * Budgets: progress rows gathered in tonal containers (state lives in the
+ * progress color, not in card borders), rules with inline pause/resume.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetsScreen(actions: UiActions) {
@@ -289,10 +294,11 @@ fun BudgetsScreen(actions: UiActions) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.budgets_title)) }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            MediumExtendedFloatingActionButton(
                 onClick = { editorTarget = BudgetEditorTarget(null) },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.add_budget)) },
+                expanded = true,
                 modifier = Modifier.testTag("budget_add_fab"),
             )
         },
@@ -303,7 +309,6 @@ fun BudgetsScreen(actions: UiActions) {
                 .padding(inner)
                 .padding(bottom = 88.dp),
             contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (state.budgets.isEmpty() && state.rules.isEmpty()) {
                 item {
@@ -317,27 +322,54 @@ fun BudgetsScreen(actions: UiActions) {
                 }
             }
             if (state.budgets.isNotEmpty()) {
-                item { SectionHeader(text = stringResource(R.string.budgets_title)) }
-                items(state.budgets, key = { "b-${it.id}" }) { row ->
-                    BudgetCard(
-                        row = row,
-                        onEdit = { editorTarget = BudgetEditorTarget(row) },
-                        onDelete = { deleteBudgetTarget = row },
-                    )
+                // No section header here: the TopAppBar title already names
+                // this group, and repeating it directly beneath would read
+                // as template residue. The rules group below keeps its own
+                // header because it is a distinct subject.
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.largeIncreased)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        state.budgets.forEach { row ->
+                            BudgetRowView(
+                                row = row,
+                                onEdit = { editorTarget = BudgetEditorTarget(row) },
+                                onDelete = { deleteBudgetTarget = row },
+                            )
+                        }
+                    }
                 }
             }
             if (state.rules.isNotEmpty()) {
                 item { SectionHeader(text = stringResource(R.string.recurring_rules_title)) }
-                items(state.rules, key = { "r-${it.id}" }) { row ->
-                    RuleCard(
-                        row = row,
-                        onClick = { actions.openEditor(EditorRequest(ruleId = row.id)) },
-                        onTogglePause = {
-                            if (row.status == RuleStatus.ACTIVE) vm.pauseRule(row.id)
-                            else vm.resumeRule(row.id)
-                        },
-                        onDelete = { deleteRuleTarget = row },
-                    )
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.largeIncreased)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        state.rules.forEach { row ->
+                            RuleRowView(
+                                row = row,
+                                onClick = { actions.openEditor(EditorRequest(ruleId = row.id)) },
+                                onTogglePause = {
+                                    if (row.status == RuleStatus.ACTIVE) vm.pauseRule(row.id)
+                                    else vm.resumeRule(row.id)
+                                },
+                                onDelete = { deleteRuleTarget = row },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -391,107 +423,25 @@ fun BudgetsScreen(actions: UiActions) {
 
 private data class BudgetEditorTarget(val existing: BudgetsViewModel.BudgetRow?)
 
+/** One budget progress row inside the consolidated container. */
 @Composable
-private fun BudgetCard(
+private fun BudgetRowView(
     row: BudgetsViewModel.BudgetRow,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
+    val progress by animateFloatAsState(
+        targetValue = row.fraction.coerceIn(0f, 1f),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "budget-progress",
+    )
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        onClick = onEdit,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .clickable(onClick = onEdit)
+            .padding(vertical = 10.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CategoryBadge(
-                    iconKey = row.iconKey,
-                    colorKey = row.colorKey,
-                    contentDescription = null,
-                    size = 32.dp,
-                    iconSize = 18.dp,
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = row.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(row.periodLabelRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Rounded.Delete,
-                        contentDescription = stringResource(R.string.cd_delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.size(10.dp))
-            LinearProgressIndicator(
-                progress = { row.fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                color = if (row.isOver) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-            Spacer(Modifier.size(6.dp))
-            Row {
-                Text(
-                    text = "${row.spentText} / ${row.amountText}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = row.remainingText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (row.isOver) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RuleCard(
-    row: BudgetsViewModel.RuleRow,
-    onClick: () -> Unit,
-    onTogglePause: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val ctx = LocalContext.current
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             CategoryBadge(
                 iconKey = row.iconKey,
                 colorKey = row.colorKey,
@@ -504,40 +454,18 @@ private fun RuleCard(
                 Text(
                     text = row.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = buildString {
-                        append(stringResource(row.intervalLabelRes))
-                        row.nextText?.let { append(" · ").append(it) }
-                        if (row.status == RuleStatus.PAUSED) {
-                            append(" · ").append(ctx.getString(R.string.rule_paused))
-                        }
-                    },
+                    text = stringResource(row.periodLabelRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
-                text = (if (row.isIncome) "+" else "\u2212") + row.amountText,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                text = "${row.spentText} / ${row.amountText}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (row.status != RuleStatus.COMPLETED) {
-                IconButton(onClick = onTogglePause) {
-                    Icon(
-                        imageVector = if (row.status == RuleStatus.ACTIVE) {
-                            Icons.Rounded.Pause
-                        } else {
-                            Icons.Rounded.PlayArrow
-                        },
-                        contentDescription = stringResource(
-                            if (row.status == RuleStatus.ACTIVE) R.string.pause_rule
-                            else R.string.resume_rule,
-                        ),
-                    )
-                }
-            }
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Rounded.Delete,
@@ -545,6 +473,103 @@ private fun RuleCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        Spacer(Modifier.size(10.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (row.isOver) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            // The track end already reads as the budget ceiling; the default
+            // stop-indicator dot would float at 100% and misread as "spent".
+            drawStopIndicator = {},
+        )
+        Spacer(Modifier.size(6.dp))
+        Text(
+            text = row.remainingText,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (row.isOver) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+/** One recurring rule row: tap to edit, toggle to pause/resume. */
+@Composable
+private fun RuleRowView(
+    row: BudgetsViewModel.RuleRow,
+    onClick: () -> Unit,
+    onTogglePause: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CategoryBadge(
+            iconKey = row.iconKey,
+            colorKey = row.colorKey,
+            contentDescription = null,
+            size = 32.dp,
+            iconSize = 18.dp,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = row.title,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = buildString {
+                    append(stringResource(row.intervalLabelRes))
+                    row.nextText?.let { append(" · ").append(it) }
+                    if (row.status == RuleStatus.PAUSED) {
+                        append(" · ").append(ctx.getString(R.string.rule_paused))
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            text = (if (row.isIncome) "+" else "\u2212") + row.amountText,
+            style = moneyStyle(MaterialTheme.typography.titleSmall),
+        )
+        if (row.status != RuleStatus.COMPLETED) {
+            IconToggleButton(
+                checked = row.status == RuleStatus.PAUSED,
+                onCheckedChange = { onTogglePause() },
+            ) {
+                Icon(
+                    imageVector = if (row.status == RuleStatus.ACTIVE) {
+                        Icons.Rounded.Pause
+                    } else {
+                        Icons.Rounded.PlayArrow
+                    },
+                    contentDescription = stringResource(
+                        if (row.status == RuleStatus.ACTIVE) R.string.pause_rule
+                        else R.string.resume_rule,
+                    ),
+                )
+            }
+        }
+        IconButton(onClick = onDelete) {
+            Icon(
+                Icons.Rounded.Delete,
+                contentDescription = stringResource(R.string.cd_delete),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -581,30 +606,24 @@ private fun BudgetEditDialog(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !categoryScope,
-                    onClick = { categoryScope = false },
-                    label = { Text(stringResource(R.string.budget_total)) },
-                )
-                FilterChip(
-                    selected = categoryScope,
-                    onClick = { categoryScope = true },
-                    label = { Text(stringResource(R.string.budget_category)) },
-                )
-            }
+            // Scope: total vs category (connected single-choice).
+            ConnectedToggleGroup(
+                options = listOf(false, true),
+                selectedIndex = { if (categoryScope) 1 else 0 },
+                onSelect = { categoryScope = it == 1 },
+                labelOf = { isCategory ->
+                    stringResource(
+                        if (isCategory) R.string.budget_category else R.string.budget_total,
+                    )
+                },
+            )
             if (categoryScope) {
                 androidx.compose.foundation.layout.Box {
-                    OutlinedTextField(
-                        value = categories.firstOrNull { it.id == categoryId }?.name.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.filter_category)) },
-                        placeholder = { Text(stringResource(R.string.error_category_required)) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .clickable { categoryMenuOpen = true }
-                            .fillMaxWidth(),
+                    DateFieldRow(
+                        label = stringResource(R.string.filter_category),
+                        value = categories.firstOrNull { it.id == categoryId }?.name,
+                        placeholder = stringResource(R.string.error_category_required),
+                        onClick = { categoryMenuOpen = true },
                     )
                     DropdownMenu(
                         expanded = categoryMenuOpen,
@@ -637,18 +656,20 @@ private fun BudgetEditDialog(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = period == PeriodType.MONTHLY,
-                    onClick = { period = PeriodType.MONTHLY },
-                    label = { Text(stringResource(R.string.period_monthly)) },
-                )
-                FilterChip(
-                    selected = period == PeriodType.WEEKLY,
-                    onClick = { period = PeriodType.WEEKLY },
-                    label = { Text(stringResource(R.string.period_weekly)) },
-                )
-            }
+            // Period: monthly vs weekly (connected single-choice).
+            ConnectedToggleGroup(
+                options = listOf(PeriodType.MONTHLY, PeriodType.WEEKLY),
+                selectedIndex = { if (period == PeriodType.WEEKLY) 1 else 0 },
+                onSelect = { index ->
+                    period = if (index == 1) PeriodType.WEEKLY else PeriodType.MONTHLY
+                },
+                labelOf = { periodType ->
+                    stringResource(
+                        if (periodType == PeriodType.WEEKLY) R.string.period_weekly
+                        else R.string.period_monthly,
+                    )
+                },
+            )
         }
     }
 }

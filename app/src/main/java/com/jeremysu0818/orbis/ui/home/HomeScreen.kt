@@ -1,37 +1,51 @@
 package com.jeremysu0818.orbis.ui.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +53,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -55,11 +71,13 @@ import com.jeremysu0818.orbis.domain.format.DayUtil
 import com.jeremysu0818.orbis.domain.model.Budget
 import com.jeremysu0818.orbis.domain.model.Category
 import com.jeremysu0818.orbis.domain.model.Ledger
+import com.jeremysu0818.orbis.domain.model.PeriodType
 import com.jeremysu0818.orbis.domain.model.TransactionWithCategory
 import com.jeremysu0818.orbis.ui.EditorRequest
 import com.jeremysu0818.orbis.ui.Routes
 import com.jeremysu0818.orbis.ui.UiActions
 import com.jeremysu0818.orbis.ui.components.CategoryBadge
+import com.jeremysu0818.orbis.ui.components.DayHeader
 import com.jeremysu0818.orbis.ui.components.EmptyState
 import com.jeremysu0818.orbis.ui.components.SectionHeader
 import com.jeremysu0818.orbis.ui.components.TransactionRow
@@ -67,12 +85,13 @@ import com.jeremysu0818.orbis.ui.orbisViewModel
 import com.jeremysu0818.orbis.ui.model.DayGroup
 import com.jeremysu0818.orbis.ui.model.dayLabel
 import com.jeremysu0818.orbis.ui.model.toDayGroups
+import com.jeremysu0818.orbis.ui.theme.heroMoneyStyle
+import com.jeremysu0818.orbis.ui.theme.moneyStyle
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
-import java.time.YearMonth
 
 // ---------------------------------------------------------------------------
 // ViewModel
@@ -91,8 +110,10 @@ class HomeViewModel(
         val spentText: String,
         val amountText: String,
         val remainingText: String,
+        val percentText: String,
         val fraction: Float,
         val isOver: Boolean,
+        val periodLabelRes: Int,
     )
 
     data class UiState(
@@ -100,6 +121,7 @@ class HomeViewModel(
         val expenseText: String = "",
         val balanceText: String = "",
         val vsLastMonthText: String? = null,
+        val vsLastMonthUp: Boolean = false,
         val budgets: List<BudgetRow> = emptyList(),
         val days: List<DayGroup> = emptyList(),
         val hasTransactions: Boolean = false,
@@ -176,8 +198,14 @@ class HomeViewModel(
                         f.currency(p.remainingMinor, currency),
                     )
                 },
+                percentText = f.percent(p.progressFraction.coerceAtMost(9.99f)),
                 fraction = p.progressFraction,
                 isOver = p.isOverBudget,
+                periodLabelRes = if (p.budget.periodType == PeriodType.WEEKLY) {
+                    R.string.period_weekly
+                } else {
+                    R.string.period_monthly
+                },
             )
         }
 
@@ -189,6 +217,7 @@ class HomeViewModel(
             expenseText = f.currency(thisMonth.expenseMinor, currency),
             balanceText = f.currency(thisMonth.netMinor, currency),
             vsLastMonthText = vsText,
+            vsLastMonthUp = thisMonth.expenseMinor >= lastMonth.expenseMinor,
             budgets = budgetRows,
             days = days,
             hasTransactions = txns.isNotEmpty(),
@@ -222,96 +251,93 @@ fun HomeScreen(
     }
     val state by vm.ui.collectAsStateWithLifecycle()
     val env by vm.env.collectAsStateWithLifecycle()
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val today = remember { DayUtil.today() }
+    val monthLabel = remember(env, today) {
+        env.formatters.formatMonthYear(DayUtil.yearMonthOf(today))
+    }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    LedgerSwitcher(
-                        ledgerName = ledgerName,
-                        ledgers = ledgers,
-                        onSelect = onSelectLedger,
-                        onManage = onManageLedgers,
-                    )
-                },
-            )
-        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            MediumExtendedFloatingActionButton(
                 onClick = { actions.openEditor(EditorRequest()) },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.add_transaction)) },
+                expanded = true,
                 modifier = Modifier.testTag("home_add_fab"),
             )
         },
     ) { inner ->
-        LazyColumn(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
-                .padding(bottom = 88.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
-            item {
-                MonthlySummaryCard(
-                    incomeText = state.incomeText,
-                    expenseText = state.expenseText,
-                    balanceText = state.balanceText,
-                    vsLastMonthText = state.vsLastMonthText,
-                    monthLabel = env.formatters.formatMonthYear(DayUtil.yearMonthOf(today)),
-                )
-            }
-            if (state.budgets.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        text = stringResource(R.string.budget_progress),
-                        trailing = {
-                            androidx.compose.material3.TextButton(
-                                onClick = { actions.navigate(Routes.BUDGETS) },
-                            ) { Text(stringResource(R.string.see_all)) }
-                        },
-                    )
-                }
-                items(state.budgets, key = { "b-${it.id}" }) { row ->
-                    BudgetCard(row)
-                }
-            }
-            item {
-                SectionHeader(
-                    text = stringResource(R.string.recent_transactions),
-                    trailing = {
-                        androidx.compose.material3.TextButton(
-                            onClick = { actions.navigate(Routes.TRANSACTIONS) },
-                        ) { Text(stringResource(R.string.see_all)) }
-                    },
-                )
-            }
-            if (!state.hasTransactions) {
-                item {
-                    EmptyState(
-                        icon = Icons.Rounded.ReceiptLong,
-                        title = stringResource(R.string.empty_transactions_title),
-                        body = stringResource(R.string.empty_transactions_body),
-                        actionLabel = stringResource(R.string.add_transaction),
-                        onAction = { actions.openEditor(EditorRequest()) },
-                    )
+            val wide = maxWidth >= 840.dp
+            if (wide) {
+                // Expanded windows reveal a second pane instead of stretching.
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 96.dp),
+                    ) {
+                        LedgerSwitcherRow(ledgerName, ledgers, onSelectLedger, onManageLedgers)
+                        HomeHero(state, monthLabel)
+                        if (state.budgets.isNotEmpty()) {
+                            BudgetsPanel(state.budgets)
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(bottom = 96.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        item {
+                            SectionHeader(
+                                text = stringResource(R.string.recent_transactions),
+                                trailing = { SeeAll { actions.navigate(Routes.TRANSACTIONS) } },
+                            )
+                        }
+                        RecentDays(state, today, env, ctx, actions)
+                    }
                 }
             } else {
-                items(state.days, key = { "d-${it.epochDay}" }) { group ->
-                    DaySection(
-                        group = group,
-                        headerText = dayLabel(
-                            epochDay = group.epochDay,
-                            todayEpochDay = today,
-                            formatters = env.formatters,
-                            todayLabel = ctx.getString(R.string.today),
-                            yesterdayLabel = ctx.getString(R.string.yesterday),
-                        ),
-                        onClick = { actions.openEditor(EditorRequest(transactionId = it.id)) },
-                    )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 760.dp)
+                        .align(Alignment.TopCenter),
+                    contentPadding = PaddingValues(bottom = 96.dp),
+                ) {
+                    item {
+                        LedgerSwitcherRow(ledgerName, ledgers, onSelectLedger, onManageLedgers)
+                    }
+                    item { HomeHero(state, monthLabel) }
+                    if (state.budgets.isNotEmpty()) {
+                        item {
+                            SectionHeader(
+                                text = stringResource(R.string.budget_progress),
+                                trailing = { SeeAll { actions.navigate(Routes.BUDGETS) } },
+                            )
+                        }
+                        item { BudgetsPanel(state.budgets) }
+                    }
+                    item {
+                        SectionHeader(
+                            text = stringResource(R.string.recent_transactions),
+                            trailing = { SeeAll { actions.navigate(Routes.TRANSACTIONS) } },
+                        )
+                    }
+                    RecentDays(state, today, env, ctx, actions)
                 }
             }
         }
@@ -319,28 +345,90 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LedgerSwitcher(
+private fun SeeAll(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text(stringResource(R.string.see_all)) }
+}
+
+/** Day-grouped recent transactions as lazy list items. */
+private fun androidx.compose.foundation.lazy.LazyListScope.RecentDays(
+    state: HomeViewModel.UiState,
+    today: Long,
+    env: com.jeremysu0818.orbis.di.AppEnvironment,
+    ctx: android.content.Context,
+    actions: UiActions,
+) {
+    if (!state.hasTransactions) {
+        item {
+            EmptyState(
+                icon = Icons.Rounded.ReceiptLong,
+                title = stringResource(R.string.empty_transactions_title),
+                body = stringResource(R.string.empty_transactions_body),
+                actionLabel = stringResource(R.string.add_transaction),
+                onAction = { actions.openEditor(EditorRequest()) },
+            )
+        }
+        return
+    }
+    items(state.days, key = { "d-${it.epochDay}" }) { group ->
+        Column {
+            DayHeader(
+                label = dayLabel(
+                    epochDay = group.epochDay,
+                    todayEpochDay = today,
+                    formatters = env.formatters,
+                    todayLabel = ctx.getString(R.string.today),
+                    yesterdayLabel = ctx.getString(R.string.yesterday),
+                ),
+                totals = listOfNotNull(group.expenseText, group.incomeText)
+                    .joinToString(" · "),
+            )
+            group.items.forEach { item ->
+                TransactionRow(
+                    item = item,
+                    onClick = { actions.openEditor(EditorRequest(transactionId = item.id)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LedgerSwitcherRow(
     ledgerName: String,
     ledgers: List<Ledger>,
     onSelect: (Long) -> Unit,
     onManage: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clickable { expanded = true }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Surface(
+            onClick = { expanded = true },
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
-            Text(
-                text = ledgerName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(Icons.Rounded.ArrowDropDown, contentDescription = stringResource(R.string.cd_ledger_switcher))
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.AccountBalanceWallet,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = ledgerName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(
+                    Icons.Rounded.ArrowDropDown,
+                    contentDescription = stringResource(R.string.cd_ledger_switcher),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             ledgers.forEach { ledger ->
@@ -372,57 +460,70 @@ private fun LedgerSwitcher(
     }
 }
 
+/** The hero: editorial month, oversized balance numeral, quiet metrics. */
 @Composable
-private fun MonthlySummaryCard(
-    incomeText: String,
-    expenseText: String,
-    balanceText: String,
-    vsLastMonthText: String?,
+private fun HomeHero(
+    state: HomeViewModel.UiState,
     monthLabel: String,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Text(
+            text = monthLabel,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.size(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = monthLabel,
+                text = stringResource(R.string.balance),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 10.dp, bottom = 6.dp),
             )
-            Spacer(Modifier.size(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                SummaryColumn(
-                    label = stringResource(R.string.income),
-                    value = incomeText,
-                    modifier = Modifier.weight(1f),
+            Text(
+                text = state.balanceText,
+                style = heroMoneyStyle(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.size(20.dp))
+        Row {
+            HeroMetric(
+                label = stringResource(R.string.income),
+                value = state.incomeText,
+                icon = Icons.Rounded.ArrowDownward,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(24.dp))
+            HeroMetric(
+                label = stringResource(R.string.expense),
+                value = state.expenseText,
+                icon = Icons.Rounded.ArrowUpward,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        state.vsLastMonthText?.let { vs ->
+            Spacer(Modifier.size(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (state.vsLastMonthUp) {
+                        Icons.Rounded.TrendingUp
+                    } else {
+                        Icons.Rounded.TrendingDown
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SummaryColumn(
-                    label = stringResource(R.string.expense),
-                    value = expenseText,
-                    modifier = Modifier.weight(1f),
-                )
-                SummaryColumn(
-                    label = stringResource(R.string.balance),
-                    value = balanceText,
-                    modifier = Modifier.weight(1f),
-                    emphasized = true,
-                )
-            }
-            if (vsLastMonthText != null) {
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = vsLastMonthText,
+                    text = vs,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -430,79 +531,106 @@ private fun MonthlySummaryCard(
 }
 
 @Composable
-private fun SummaryColumn(
+private fun HeroMetric(
     label: String,
     value: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
-    emphasized: Boolean = false,
 ) {
     Column(modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.size(2.dp))
         Text(
             text = value,
-            style = if (emphasized) {
-                MaterialTheme.typography.titleMedium
-            } else {
-                MaterialTheme.typography.titleSmall
-            },
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            style = moneyStyle(MaterialTheme.typography.titleMedium),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
+/** All budget rows gathered in one tonal panel; state lives in color. */
 @Composable
-private fun BudgetCard(row: HomeViewModel.BudgetRow) {
-    Card(
+private fun BudgetsPanel(rows: List<HomeViewModel.BudgetRow>) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(MaterialTheme.shapes.largeIncreased)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CategoryBadge(
-                    iconKey = row.iconKey,
-                    colorKey = row.colorKey,
-                    contentDescription = null,
-                    size = 32.dp,
-                    iconSize = 18.dp,
-                )
-                Spacer(Modifier.width(12.dp))
+        rows.forEach { row -> BudgetRowView(row) }
+    }
+}
+
+@Composable
+private fun BudgetRowView(row: HomeViewModel.BudgetRow) {
+    val progress by animateFloatAsState(
+        targetValue = row.fraction.coerceIn(0f, 1f),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "budget-progress",
+    )
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CategoryBadge(
+                iconKey = row.iconKey,
+                colorKey = row.colorKey,
+                contentDescription = null,
+                size = 32.dp,
+                iconSize = 18.dp,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = row.title,
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.weight(1f))
                 Text(
-                    text = "${row.spentText} / ${row.amountText}",
+                    text = stringResource(row.periodLabelRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.size(10.dp))
-            LinearProgressIndicator(
-                progress = { row.fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp),
-                color = if (row.isOver) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            Text(
+                text = "${row.spentText} / ${row.amountText}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.size(6.dp))
+        }
+        Spacer(Modifier.size(10.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (row.isOver) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            // The track end already reads as the budget ceiling; the default
+            // stop-indicator dot would float at 100% and misread as "spent".
+            drawStopIndicator = {},
+        )
+        Spacer(Modifier.size(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = row.remainingText,
                 style = MaterialTheme.typography.bodySmall,
@@ -511,43 +639,14 @@ private fun BudgetCard(row: HomeViewModel.BudgetRow) {
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-            )
-        }
-    }
-}
-
-@Composable
-private fun DaySection(
-    group: DayGroup,
-    headerText: String,
-    onClick: (com.jeremysu0818.orbis.ui.model.TxnDisplay) -> Unit,
-) {
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = headerText,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(8.dp))
-            val totals = listOfNotNull(group.expenseText, group.incomeText)
-                .joinToString(" · ")
-            if (totals.isNotBlank()) {
-                Text(
-                    text = totals,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        group.items.forEach { item ->
-            TransactionRow(item = item, onClick = { onClick(item) })
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = row.percentText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

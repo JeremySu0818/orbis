@@ -97,6 +97,7 @@ fun OrbisTheme(
     androidx.compose.runtime.CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
+            typography = OrbisTypography,
             motionScheme = MotionScheme.expressive(),
             content = content,
         )

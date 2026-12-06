@@ -1,10 +1,11 @@
 package com.jeremysu0818.orbis.ui.transactions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,22 +16,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
@@ -38,7 +39,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +71,10 @@ import com.jeremysu0818.orbis.ui.EditorRequest
 import com.jeremysu0818.orbis.ui.RootViewModel
 import com.jeremysu0818.orbis.ui.UiActions
 import com.jeremysu0818.orbis.ui.components.AppAlertDialog
+import com.jeremysu0818.orbis.ui.components.CategoryBadge
 import com.jeremysu0818.orbis.ui.components.DateFieldRow
+import com.jeremysu0818.orbis.ui.components.ConnectedToggleGroup
+import com.jeremysu0818.orbis.ui.components.DayHeader
 import com.jeremysu0818.orbis.ui.components.EmptyState
 import com.jeremysu0818.orbis.ui.components.EpochDayPickerDialog
 import com.jeremysu0818.orbis.ui.components.TransactionRow
@@ -176,7 +182,14 @@ class TransactionsViewModel(
         )
     }
 
-    fun clearTypes() = update { it.copy(types = emptySet()) }
+    /** Single-choice type selection used by the connected toggle group. */
+    fun selectTypeIndex(index: Int) = update { state ->
+        when (index) {
+            0 -> state.copy(types = emptySet())
+            1 -> state.copy(types = setOf(com.jeremysu0818.orbis.domain.model.TxnType.INCOME))
+            else -> state.copy(types = setOf(com.jeremysu0818.orbis.domain.model.TxnType.EXPENSE))
+        }
+    }
 
     fun toggleCategory(id: Long) = update { state ->
         val ids = state.categoryIds.toMutableSet()
@@ -257,8 +270,7 @@ fun TransactionsScreen(actions: UiActions) {
     val scope = rememberCoroutineScope()
 
     var searchActive by remember { mutableStateOf(false) }
-    var showCategoryMenu by remember { mutableStateOf(false) }
-    var showSortMenu by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(false) }
     var showRangeDialog by remember { mutableStateOf(false) }
     var showAmountDialog by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -268,20 +280,32 @@ fun TransactionsScreen(actions: UiActions) {
     var minText by remember { mutableStateOf("") }
     var maxText by remember { mutableStateOf("") }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.transactions_title)) },
-                navigationIcon = {
-                    IconButton(onClick = actions.back) {
+                scrollBehavior = scrollBehavior,
+                actions = {
+                    val active = state.filter.isActive
+                    IconButton(
+                        onClick = { showFilters = true },
+                    ) {
                         Icon(
-                            Icons.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
+                            Icons.Rounded.Tune,
+                            contentDescription = stringResource(R.string.cd_filters),
+                            tint = if (active) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                     }
                 },
             )
         },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { inner ->
         Column(
             modifier = Modifier
@@ -306,137 +330,11 @@ fun TransactionsScreen(actions: UiActions) {
                 },
             ) { }
 
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    FilterChip(
-                        selected = state.filter.types.isEmpty(),
-                        onClick = vm::clearTypes,
-                        label = { Text(stringResource(R.string.all)) },
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = com.jeremysu0818.orbis.domain.model.TxnType.INCOME in state.filter.types,
-                        onClick = { vm.toggleType(com.jeremysu0818.orbis.domain.model.TxnType.INCOME) },
-                        label = { Text(stringResource(R.string.income)) },
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = com.jeremysu0818.orbis.domain.model.TxnType.EXPENSE in state.filter.types,
-                        onClick = { vm.toggleType(com.jeremysu0818.orbis.domain.model.TxnType.EXPENSE) },
-                        label = { Text(stringResource(R.string.expense)) },
-                    )
-                }
-                item {
-                    Box {
-                        FilterChip(
-                            selected = state.filter.categoryIds.isNotEmpty(),
-                            onClick = { showCategoryMenu = true },
-                            label = { Text(stringResource(R.string.filter_category)) },
-                        )
-                        DropdownMenu(
-                            expanded = showCategoryMenu,
-                            onDismissRequest = { showCategoryMenu = false },
-                        ) {
-                            Box(Modifier.heightIn(max = 360.dp)) {
-                                LazyColumn {
-                                    items(state.categories, key = { it.id }) { category ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { vm.toggleCategory(category.id) }
-                                                .padding(horizontal = 12.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Checkbox(
-                                                checked = category.id in state.filter.categoryIds,
-                                                onCheckedChange = { vm.toggleCategory(category.id) },
-                                            )
-                                            Text(category.name)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                item {
-                    FilterChip(
-                        selected = state.filter.from != null || state.filter.through != null,
-                        onClick = {
-                            rangeFrom = state.filter.from
-                            rangeThrough = state.filter.through
-                            showRangeDialog = true
-                        },
-                        label = { Text(stringResource(R.string.filter_date)) },
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = state.filter.minAmountMinor != null ||
-                            state.filter.maxAmountMinor != null,
-                        onClick = {
-                            minText = state.filter.minAmountMinor?.let {
-                                env.formatters.currency(it, env.settings.currencyCode, showSymbol = false)
-                            }.orEmpty()
-                            maxText = state.filter.maxAmountMinor?.let {
-                                env.formatters.currency(it, env.settings.currencyCode, showSymbol = false)
-                            }.orEmpty()
-                            showAmountDialog = true
-                        },
-                        label = { Text(stringResource(R.string.filter_amount)) },
-                    )
-                }
-                item {
-                    Box {
-                        FilterChip(
-                            selected = state.filter.sort != TxnSort.DATE_DESC,
-                            onClick = { showSortMenu = true },
-                            label = { Text(stringResource(sortLabelRes(state.filter.sort))) },
-                        )
-                        DropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                        ) {
-                            TxnSort.entries.forEach { sort ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(sortLabelRes(sort))) },
-                                    onClick = {
-                                        vm.setSort(sort)
-                                        showSortMenu = false
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-                if (state.filter.isActive) {
-                    item {
-                        FilterChip(
-                            selected = false,
-                            onClick = vm::clearFilters,
-                            label = { Text(stringResource(R.string.clear_filters)) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.Cancel,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                        )
-                    }
-                }
-            }
-
             Text(
                 text = stringResource(R.string.results_count, state.resultCount),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             )
 
             if (state.resultCount == 0) {
@@ -458,6 +356,7 @@ fun TransactionsScreen(actions: UiActions) {
                     today = today,
                     formatters = env.formatters,
                     ctx = ctx,
+                    scrollBehavior = scrollBehavior,
                     onOpen = { actions.openEditor(EditorRequest(transactionId = it)) },
                     onDelete = { id ->
                         vm.delete(id)
@@ -473,7 +372,9 @@ fun TransactionsScreen(actions: UiActions) {
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
                     items(state.flat, key = { "t-${it.id}" }) { item ->
@@ -503,7 +404,29 @@ fun TransactionsScreen(actions: UiActions) {
         }
     }
 
-    // ---- Dialogs ----
+    if (showFilters) {
+        FilterSheet(
+            state = state,
+            vm = vm,
+            formatters = env.formatters,
+            onOpenRange = {
+                rangeFrom = state.filter.from
+                rangeThrough = state.filter.through
+                showRangeDialog = true
+            },
+            onOpenAmount = {
+                minText = state.filter.minAmountMinor?.let {
+                    env.formatters.currency(it, env.settings.currencyCode, showSymbol = false)
+                }.orEmpty()
+                maxText = state.filter.maxAmountMinor?.let {
+                    env.formatters.currency(it, env.settings.currencyCode, showSymbol = false)
+                }.orEmpty()
+                showAmountDialog = true
+            },
+            onDismiss = { showFilters = false },
+            sortLabelRes = sortLabelRes(state.filter.sort),
+        )
+    }
 
     if (showRangeDialog) {
         AppAlertDialog(
@@ -589,48 +512,223 @@ fun TransactionsScreen(actions: UiActions) {
     }
 }
 
+/**
+ * Filter sheet: every facet in one place instead of a chip row, with live
+ * results behind the scrim.
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterSheet(
+    state: TransactionsViewModel.UiState,
+    vm: TransactionsViewModel,
+    formatters: com.jeremysu0818.orbis.domain.format.L10nFormatters,
+    onOpenRange: () -> Unit,
+    onOpenAmount: () -> Unit,
+    onDismiss: () -> Unit,
+    sortLabelRes: Int,
+) {
+    val ctx = LocalContext.current
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.filters),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            // Type
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.filter_type),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val selectedIndex = when {
+                    state.filter.types.isEmpty() -> 0
+                    com.jeremysu0818.orbis.domain.model.TxnType.INCOME in state.filter.types -> 1
+                    else -> 2
+                }
+                ConnectedToggleGroup(
+                    options = listOf(
+                        stringResource(R.string.all),
+                        stringResource(R.string.income),
+                        stringResource(R.string.expense),
+                    ),
+                    selectedIndex = { selectedIndex },
+                    onSelect = vm::selectTypeIndex,
+                    labelOf = { it },
+                )
+            }
+
+            // Category multi-select
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.filter_category),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    state.categories.forEach { category ->
+                        FilterChip(
+                            selected = category.id in state.filter.categoryIds,
+                            onClick = { vm.toggleCategory(category.id) },
+                            label = { Text(category.name, maxLines = 1) },
+                            leadingIcon = {
+                                CategoryBadge(
+                                    iconKey = category.iconKey,
+                                    colorKey = category.colorKey,
+                                    contentDescription = null,
+                                    size = 20.dp,
+                                    iconSize = 12.dp,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Date range
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.filter_date),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onOpenRange) {
+                    Text(
+                        text = listOfNotNull(
+                            state.filter.from?.let {
+                                formatters.mediumDate.format(DayUtil.ofEpochDay(it))
+                            },
+                            state.filter.through?.let {
+                                formatters.mediumDate.format(DayUtil.ofEpochDay(it))
+                            },
+                        ).joinToString(" – ").ifBlank { ctx.getString(R.string.all) },
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            // Amount range
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.filter_amount),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onOpenAmount) {
+                    Text(
+                        text = if (state.filter.minAmountMinor != null ||
+                            state.filter.maxAmountMinor != null
+                        ) {
+                            stringResource(R.string.filter_amount)
+                        } else {
+                            stringResource(R.string.all)
+                        },
+                    )
+                }
+            }
+
+            // Sort
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.sort),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.weight(1f))
+                Box {
+                    TextButton(onClick = { sortMenuOpen = true }) {
+                        Text(
+                            text = stringResource(sortLabelRes),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = sortMenuOpen,
+                        onDismissRequest = { sortMenuOpen = false },
+                    ) {
+                        TxnSort.entries.forEach { sort ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(sortLabelRes(sort))) },
+                                onClick = {
+                                    vm.setSort(sort)
+                                    sortMenuOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.filter.isActive) {
+                    TextButton(onClick = vm::clearFilters) {
+                        Icon(
+                            Icons.Rounded.Cancel,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.clear_filters))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Button(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_close))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun TransactionGroupsList(
     groups: List<DayGroup>,
     today: Long,
     formatters: com.jeremysu0818.orbis.domain.format.L10nFormatters,
     ctx: android.content.Context,
+    scrollBehavior: TopAppBarScrollBehavior,
     onOpen: (Long) -> Unit,
     onDelete: (Long) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         items(groups, key = { "d-${it.epochDay}" }) { group ->
             Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = dayLabel(
-                            group.epochDay, today, formatters,
-                            ctx.getString(R.string.today),
-                            ctx.getString(R.string.yesterday),
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    val totals = listOfNotNull(group.expenseText, group.incomeText)
-                        .joinToString(" · ")
-                    if (totals.isNotBlank()) {
-                        Text(
-                            text = totals,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                DayHeader(
+                    label = dayLabel(
+                        group.epochDay, today, formatters,
+                        ctx.getString(R.string.today),
+                        ctx.getString(R.string.yesterday),
+                    ),
+                    totals = listOfNotNull(group.expenseText, group.incomeText)
+                        .joinToString(" · "),
+                )
                 group.items.forEach { item ->
                     DismissibleTransactionRow(
                         item = item,
@@ -679,7 +777,15 @@ private fun DismissibleTransactionRow(
             }
         },
     ) {
-        TransactionRow(item = item, onClick = onClick, dateText = dateText)
+        // Opaque foreground: the dismiss background must only show while
+        // swiping, never through the row.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface),
+        ) {
+            TransactionRow(item = item, onClick = onClick, dateText = dateText)
+        }
     }
 }
 

@@ -2,8 +2,21 @@
 
 A fully offline, native Android expense tracker built with **Kotlin + Jetpack Compose** and
 **Material 3 Expressive** (`MaterialExpressiveTheme` + `MotionScheme.expressive()` + the
-expressive component set: `ShortNavigationBar`, `SearchBar`, `SingleChoiceSegmentedButtonRow`,
-`SwipeToDismissBox`, `ModalBottomSheet`, `VerticalDragHandle`, …).
+expressive component set: `SearchBar`, `SingleChoiceSegmentedButtonRow`, `SwipeToDismissBox`,
+`ModalBottomSheet`, `VerticalDragHandle`, `MediumExtendedFloatingActionButton`, …).
+
+## Design
+
+The visual identity is **"Orbis — the living ledger"**: calm, precise, editorial. Numbers carry
+the voice — amounts render in tabular figures and weight expresses state — while Fraunces
+(OFL, bundled) sets display/headline type and Google Sans Flex (OFL variable) sets plain text.
+Category badges are squircle accent tiles; hierarchy comes from surface steps rather than a
+card per item; motion follows the expressive motion scheme.
+
+Adaptive shell: compact windows get a bottom `NavigationBar`, medium+ a collapsed
+`WideNavigationRail`, and expanded windows (≥840dp content) reveal a two-pane home with a
+max-width centered column. Color is either the built-in deep-teal brand scheme (OKLCH tonal
+palette) or Material You dynamic color; light / dark / system throughout.
 
 No WebView, no templates, no network calls, no fake data: every byte a user enters lives in a
 local SQLite database on the device.
@@ -87,3 +100,8 @@ app/src/main/java/com/jeremysu0818/orbis/
   offline and battery-neutral.
 - The release build keeps `isMinifyEnabled = false` so the delivered APK is byte-for-byte
   verifiable without R8 mapping concerns; enable R8 if you ship to production.
+- The nav shell uses the baseline `NavigationBar` rather than the expressive
+  `ShortNavigationBar`: in material3 1.5.0-alpha28 the compact variant misroutes touches
+  (the Home slot activates Budgets and the selected item drops out of the accessibility
+  tree), which is a library bug, not a design preference. Budget meters likewise disable the
+  linear-indicator stop indicator, whose default end-cap dot misreads as an over-budget marker.

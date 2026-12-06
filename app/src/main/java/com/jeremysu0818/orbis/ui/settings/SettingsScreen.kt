@@ -4,10 +4,12 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,19 +21,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.AttachMoney
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -268,87 +283,95 @@ fun SettingsScreen(actions: UiActions, activity: ComponentActivity?) {
         ) {
             item { SectionLabel(stringResource(R.string.appearance)) }
             item {
-                SettingsRow(
-                    title = stringResource(R.string.theme),
-                    summary = stringResource(themeSummaryRes(settings.themeMode)),
-                    onClick = { showThemeDialog = true },
-                )
-            }
-            item {
-                SettingsRow(
-                    title = stringResource(R.string.dynamic_color),
-                    summary = stringResource(R.string.dynamic_color_summary),
-                    onClick = null,
-                    trailing = {
-                        Switch(
-                            checked = settings.dynamicColor &&
-                                android.os.Build.VERSION.SDK_INT >=
-                                android.os.Build.VERSION_CODES.S,
-                            onCheckedChange = vm::setDynamicColor,
-                            enabled = android.os.Build.VERSION.SDK_INT >=
-                                android.os.Build.VERSION_CODES.S,
-                        )
-                    },
-                )
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Rounded.DarkMode,
+                        title = stringResource(R.string.theme),
+                        summary = stringResource(themeSummaryRes(settings.themeMode)),
+                        onClick = { showThemeDialog = true },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Palette,
+                        title = stringResource(R.string.dynamic_color),
+                        summary = stringResource(R.string.dynamic_color_summary),
+                        onClick = null,
+                        trailing = {
+                            Switch(
+                                checked = settings.dynamicColor &&
+                                    android.os.Build.VERSION.SDK_INT >=
+                                    android.os.Build.VERSION_CODES.S,
+                                onCheckedChange = vm::setDynamicColor,
+                                enabled = android.os.Build.VERSION.SDK_INT >=
+                                    android.os.Build.VERSION_CODES.S,
+                            )
+                        },
+                    )
+                }
             }
 
             item { SectionLabel(stringResource(R.string.language)) }
             item {
-                SettingsRow(
-                    title = stringResource(R.string.language),
-                    summary = languageLabel(ctx, env.languageTag),
-                    onClick = { showLanguageDialog = true },
-                )
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Rounded.Translate,
+                        title = stringResource(R.string.language),
+                        summary = languageLabel(ctx, env.languageTag),
+                        onClick = { showLanguageDialog = true },
+                    )
+                }
             }
 
             item { SectionLabel(stringResource(R.string.currency)) }
             item {
-                SettingsRow(
-                    title = stringResource(R.string.currency),
-                    summary = ctx.getString(
-                        R.string.currency_summary,
-                        currencyDisplayName(env.locale, settings.currencyCode),
-                    ),
-                    onClick = { showCurrencyDialog = true },
-                )
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Rounded.AttachMoney,
+                        title = stringResource(R.string.currency),
+                        summary = ctx.getString(
+                            R.string.currency_summary,
+                            currencyDisplayName(env.locale, settings.currencyCode),
+                        ),
+                        onClick = { showCurrencyDialog = true },
+                    )
+                }
             }
 
             item { SectionLabel(stringResource(R.string.data_section)) }
             item {
-                SettingsRow(
-                    title = stringResource(R.string.export_csv),
-                    summary = stringResource(R.string.export_csv_summary),
-                    onClick = { exportCsvLauncher.launch("orbis-$todayName.csv") },
-                )
-            }
-            item {
-                SettingsRow(
-                    title = stringResource(R.string.import_csv),
-                    summary = stringResource(R.string.import_csv_summary),
-                    onClick = { importCsvLauncher.launch(arrayOf("*/*")) },
-                )
-            }
-            item {
-                SettingsRow(
-                    title = stringResource(R.string.backup_json),
-                    summary = stringResource(R.string.backup_json_summary),
-                    onClick = { backupLauncher.launch("orbis-backup-$todayName.json") },
-                )
-            }
-            item {
-                SettingsRow(
-                    title = stringResource(R.string.restore_json),
-                    summary = stringResource(R.string.restore_json_summary),
-                    onClick = { restoreLauncher.launch(arrayOf("*/*")) },
-                )
-            }
-            item {
-                SettingsRow(
-                    title = stringResource(R.string.clear_data),
-                    summary = stringResource(R.string.clear_data_summary),
-                    titleColor = MaterialTheme.colorScheme.error,
-                    onClick = { showClearConfirm = true },
-                )
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Rounded.Upload,
+                        title = stringResource(R.string.export_csv),
+                        summary = stringResource(R.string.export_csv_summary),
+                        onClick = { exportCsvLauncher.launch("orbis-$todayName.csv") },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Download,
+                        title = stringResource(R.string.import_csv),
+                        summary = stringResource(R.string.import_csv_summary),
+                        onClick = { importCsvLauncher.launch(arrayOf("*/*")) },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Backup,
+                        title = stringResource(R.string.backup_json),
+                        summary = stringResource(R.string.backup_json_summary),
+                        onClick = { backupLauncher.launch("orbis-backup-$todayName.json") },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Restore,
+                        title = stringResource(R.string.restore_json),
+                        summary = stringResource(R.string.restore_json_summary),
+                        onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.DeleteForever,
+                        title = stringResource(R.string.clear_data),
+                        summary = stringResource(R.string.clear_data_summary),
+                        titleColor = MaterialTheme.colorScheme.error,
+                        iconTone = IconTone.Destructive,
+                        onClick = { showClearConfirm = true },
+                    )
+                }
             }
 
             item { SectionLabel(stringResource(R.string.about)) }
@@ -358,11 +381,14 @@ fun SettingsScreen(actions: UiActions, activity: ComponentActivity?) {
                         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
                     }.getOrNull().orEmpty()
                 }
-                SettingsRow(
-                    title = stringResource(R.string.version_label, version),
-                    summary = stringResource(R.string.about_summary),
-                    onClick = null,
-                )
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Rounded.Info,
+                        title = stringResource(R.string.version_label, version),
+                        summary = stringResource(R.string.about_summary),
+                        onClick = null,
+                    )
+                }
             }
         }
     }
@@ -564,36 +590,92 @@ private fun SectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 6.dp),
     )
 }
 
+/** One tonal pill per row, stacked with the segmented-list gap. */
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        content()
+    }
+}
+
+private enum class IconTone { Standard, Destructive }
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     summary: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    iconTone: IconTone = IconTone.Standard,
 ) {
-    ListItem(
-        modifier = Modifier
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .fillMaxWidth(),
-        headlineContent = {
-            Text(text = title, color = titleColor)
-        },
-        supportingContent = summary?.let {
-            {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        trailingContent = trailing,
-    )
+    val (chipContainer, chipContent) = when (iconTone) {
+        IconTone.Standard ->
+            MaterialTheme.colorScheme.secondaryContainer to
+                MaterialTheme.colorScheme.onSecondaryContainer
+        IconTone.Destructive ->
+            MaterialTheme.colorScheme.errorContainer to
+                MaterialTheme.colorScheme.onErrorContainer
+    }
+    val body: @Composable () -> Unit = {
+        ListItem(
+            modifier = Modifier.fillMaxWidth(),
+            leadingContent = {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(MaterialShapes.Cookie4Sided.toShape())
+                        .background(chipContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = chipContent,
+                    )
+                }
+            },
+            headlineContent = { Text(text = title, color = titleColor) },
+            supportingContent = summary?.let {
+                {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            trailingContent = trailing,
+        )
+    }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            body()
+        }
+    } else {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            body()
+        }
+    }
 }
 
 @Composable

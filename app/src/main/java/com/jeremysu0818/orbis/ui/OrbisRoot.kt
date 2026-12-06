@@ -10,14 +10,16 @@ import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +127,10 @@ private val NAV_DESTINATIONS = listOf(
     NavDestination(Routes.SETTINGS, Icons.Rounded.Settings, R.string.nav_settings),
 )
 
-/** App shell: adaptive navigation (bar on compact, rail on medium+) + editor. */
+/**
+ * App shell: adaptive navigation (short bar on compact, wide rail on
+ * medium+) plus the shared transaction editor sheet.
+ */
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun OrbisRoot() {
@@ -133,6 +138,7 @@ fun OrbisRoot() {
     val root by rootVm.state.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val railState = rememberWideNavigationRailState()
     var editorRequest by remember { mutableStateOf<EditorRequest?>(null) }
     val context = LocalContext.current
 
@@ -155,23 +161,29 @@ fun OrbisRoot() {
     }
     val ledgerId = root.ledger?.id ?: Ledger.NO_ID
 
+    fun select(dest: String) {
+        navController.navigate(dest) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!useRail) {
-                ShortNavigationBar {
+                // Baseline NavigationBar on purpose: the alpha's
+                // ShortNavigationBar misroutes touches between items and
+                // drops the selected item from the accessibility tree.
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
                     NAV_DESTINATIONS.forEach { dest ->
-                        val selected = currentRoute == dest.route
-                        ShortNavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(dest.route) {
-                                    popUpTo(Routes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                        NavigationBarItem(
+                            selected = currentRoute == dest.route,
+                            onClick = { select(dest.route) },
                             icon = { Icon(dest.icon, contentDescription = null) },
                             label = { Text(stringResource(dest.labelRes)) },
                         )
@@ -183,20 +195,20 @@ fun OrbisRoot() {
     ) { inner ->
         Row(Modifier.fillMaxSize().padding(inner)) {
             if (useRail) {
-                NavigationRail {
+                WideNavigationRail(
+                    state = railState,
+                    colors = androidx.compose.material3.WideNavigationRailDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                ) {
                     NAV_DESTINATIONS.forEach { dest ->
-                        val selected = currentRoute == dest.route
-                        NavigationRailItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(dest.route) {
-                                    popUpTo(Routes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                        WideNavigationRailItem(
+                            selected = currentRoute == dest.route,
+                            onClick = { select(dest.route) },
                             icon = { Icon(dest.icon, contentDescription = null) },
                             label = { Text(stringResource(dest.labelRes)) },
+                            railExpanded = railState.currentValue ==
+                                androidx.compose.material3.WideNavigationRailValue.Expanded,
                         )
                     }
                 }
