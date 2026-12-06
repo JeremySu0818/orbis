@@ -1,6 +1,7 @@
 package com.jeremysu0818.orbis.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,6 +151,15 @@ fun OrbisRoot() {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Drill-in routes (transactions / ledgers / categories) own no navigation
+    // slot, so system back is their only escape hatch besides an up button.
+    // Handle it here; on top-level destinations back must stay free so the
+    // activity can leave the app.
+    val drillIn = currentRoute == Routes.TRANSACTIONS ||
+        currentRoute == Routes.LEDGERS ||
+        currentRoute == Routes.CATEGORIES
+    BackHandler(enabled = drillIn) { navController.popBackStack() }
 
     val actions = remember(snackbarHostState, navController) {
         UiActions(

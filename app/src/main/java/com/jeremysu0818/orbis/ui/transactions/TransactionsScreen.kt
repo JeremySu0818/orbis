@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Search
@@ -287,6 +288,16 @@ fun TransactionsScreen(actions: UiActions) {
             MediumFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.transactions_title)) },
                 scrollBehavior = scrollBehavior,
+                // Drill-in route with no navigation slot: keep a visible up
+                // affordance next to the system back gesture.
+                navigationIcon = {
+                    IconButton(onClick = actions.back) {
+                        Icon(
+                            Icons.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
+                    }
+                },
                 actions = {
                     val active = state.filter.isActive
                     IconButton(
