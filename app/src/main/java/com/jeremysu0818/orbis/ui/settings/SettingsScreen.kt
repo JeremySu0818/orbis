@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -260,6 +265,10 @@ fun SettingsScreen(actions: UiActions, activity: ComponentActivity?) {
 
     val todayName = remember { DayUtil.formatIsoDate(DayUtil.today()) }
 
+    // Zero content insets: the root shell's NavigationBar already reserves the
+    // bottom system-bar inset — padding it again here would strand the list
+    // short of the nav bar. The TopAppBar handles the status bar, and the
+    // horizontal safe area is kept for landscape cutouts (mirrors HomeScreen).
     Scaffold(
         topBar = {
             TopAppBar(
@@ -274,11 +283,13 @@ fun SettingsScreen(actions: UiActions, activity: ComponentActivity?) {
                 },
             )
         },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner),
+                .padding(inner)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item { SectionLabel(stringResource(R.string.appearance)) }
