@@ -82,6 +82,9 @@ class AppFlowTest {
         composeRule.onNodeWithTag("amount_field").performTextInput("12.50")
         // First expense category chip (seeded "food" category).
         composeRule.onNodeWithText(str(R.string.cat_food)).performClick()
+        // The IME can cover the bottom of the sheet; scroll the save action
+        // into view before tapping so the click lands on the button.
+        composeRule.onNodeWithTag("save_button").performScrollTo()
         composeRule.onNodeWithTag("save_button").performClick()
 
         // Snackbar confirms the save.
@@ -178,12 +181,20 @@ class AppFlowTest {
         composeRule.onNodeWithTag("home_add_fab").performClick()
         composeRule.onNodeWithTag("amount_field").performTextInput("7.77")
         composeRule.onNodeWithText(str(R.string.cat_groceries)).performClick()
+        composeRule.onNodeWithTag("save_button").performScrollTo()
         composeRule.onNodeWithTag("save_button").performClick()
         composeRule.waitForIdle()
 
         // Open it from the home list (touch input hits the clickable row).
         composeRule.onNodeWithText(str(R.string.cat_groceries), useUnmergedTree = true)
             .performTouchInput { click() }
+
+        // The editor loads its transaction asynchronously; wait for edit mode
+        // before pressing delete (a fixed idle check can race the DB flow).
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(str(R.string.action_delete))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
 
         // Editor opens in edit mode; press delete.
         composeRule.onNodeWithText(str(R.string.action_delete)).performClick()
