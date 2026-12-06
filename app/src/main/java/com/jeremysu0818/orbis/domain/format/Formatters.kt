@@ -58,6 +58,54 @@ class L10nFormatters(val locale: Locale) {
 
     fun currency(minor: Long, currencyCode: String, showSymbol: Boolean = true): String =
         Money.format(minor, currencyCode, locale, showSymbol)
+
+    /**
+     * Compact currency amount for chart axes, e.g. "$1.6M" (en), "1.6萬"
+     * (zh-TW), "1600万" (ja) or "1600만" (ko). Uses the active locale's
+     * compact notation, number grouping and currency symbol position, plus
+     * the currency's minor-unit exponent. Pure JVM so it is unit-testable
+     * (NumberFormat's compact API is only available from API 30).
+     */
+    fun compactCurrency(minor: Long, currencyCode: String): String {
+        val exponent = Money.exponentFor(currencyCode)
+        val major = Money.toBigDecimal(minor, exponent).toDouble()
+        val currency = java.util.Currency.getInstance(currencyCode)
+        val currencyFormat = java.text.NumberFormat.getCurrencyInstance(locale).apply {
+            this.currency = currency
+        }
+        val prefix = (currencyFormat as? java.text.DecimalFormat)?.positivePrefix
+            ?: currency.getSymbol(locale)
+        val suffix = (currencyFormat as? java.text.DecimalFormat)?.positiveSuffix.orEmpty()
+        return prefix + compactNumber(major, exponent) + suffix
+    }
+
+    /** Locale-native compact notation (萬/万/億/억/K/M) for an axis value. */
+    private fun compactNumber(value: Double, exponent: Int): String {
+        val units: List<Pair<Double, String>> = when (locale.language) {
+            "zh" -> if (locale.country in setOf("TW", "HK", "MO")) {
+                listOf(1e8 to "億", 1e4 to "萬")
+            } else {
+                listOf(1e8 to "亿", 1e4 to "万")
+            }
+            "ja" -> listOf(1e8 to "億", 1e4 to "万")
+            "ko" -> listOf(1e12 to "조", 1e8 to "억", 1e4 to "만")
+            else -> listOf(1e12 to "T", 1e9 to "B", 1e6 to "M", 1e3 to "K")
+        }
+        val unit = units.firstOrNull { kotlin.math.abs(value) >= it.first }
+        val scaled = if (unit == null) value else value / unit.first
+        val number = java.text.NumberFormat.getNumberInstance(locale).apply {
+            // With a compact unit one decimal keeps labels short while
+            // distinguishing ticks. Without one, keep the currency's own
+            // precision so sub-unit ticks (e.g. "$0.02") stay truthful.
+            maximumFractionDigits = if (unit != null) {
+                if (kotlin.math.abs(scaled) < 100) 1 else 0
+            } else {
+                exponent
+            }
+            minimumFractionDigits = 0
+        }
+        return number.format(scaled) + (unit?.second ?: "")
+    }
 }
 
 /**

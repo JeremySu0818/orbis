@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -117,8 +118,9 @@ data class BarDatum(
 )
 
 /**
- * Vertical bar chart drawn with plain Canvas. Bars scale to the maximum value;
- * an empty bar list renders only the baseline.
+ * Vertical bar chart drawn with plain Canvas. Bars scale to a "nice" round
+ * axis maximum and quiet gridlines carry the labelled amount ticks, so the
+ * chart reads like a small almanac plate instead of a bare sparkline.
  */
 @Composable
 fun BarChart(
@@ -128,6 +130,7 @@ fun BarChart(
     height: Dp = 160.dp,
     barColor: Color = MaterialTheme.colorScheme.primary,
     baselineColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    gridColor: Color = MaterialTheme.colorScheme.outlineVariant,
     cornerRadius: Dp = 3.dp,
     /**
      * Axis captions, one per bar (empty strings skip a slot). Drawn in a band
@@ -135,10 +138,15 @@ fun BarChart(
      */
     labels: List<String> = emptyList(),
     labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /** Formats one Y-axis tick (minor currency units) for the active locale. */
+    axisValueLabel: (Long) -> String = { it.toString() },
 ) {
     val density = LocalDensity.current
     val labelBand = with(density) { 18.dp.toPx() }
     val labelSize = with(density) { 10.sp.toPx() }
+    val axis = remember(bars) {
+        ChartAxis.ticks(bars.maxOfOrNull { it.value.toDouble() } ?: 0.0)
+    }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -148,23 +156,60 @@ fun BarChart(
             },
     ) {
         val baselineY = size.height - labelBand
+        val yTickPaint = android.graphics.Paint().apply {
+            isAntiAlias = true
+            isUnderlineText = false
+            color = labelColor.toArgb()
+            textSize = labelSize
+            textAlign = android.graphics.Paint.Align.RIGHT
+        }
+        val tickTexts = axis.values.map { axisValueLabel(it.toLong()) }
+        // Left gutter sized to the widest tick so labels never sit on bars.
+        val yGap = 6.dp.toPx()
+        val gutter = if (axis.hasData) {
+            tickTexts.maxOf { yTickPaint.measureText(it) } + yGap
+        } else {
+            0f
+        }
+        val plotLeft = gutter
+        val plotTop = labelSize
+        val plotHeight = (baselineY - plotTop).coerceAtLeast(1f)
+
+        // Quiet gridlines at every tick above the baseline.
+        if (axis.hasData) {
+            axis.values.forEachIndexed { index, tick ->
+                if (index == 0) return@forEachIndexed
+                val y = baselineY - (tick / axis.max).toFloat() * plotHeight
+                drawLine(
+                    color = gridColor,
+                    start = Offset(plotLeft, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1f,
+                )
+            }
+        }
+
         // Baseline
         drawLine(
             color = baselineColor,
-            start = Offset(0f, baselineY),
+            start = Offset(plotLeft, baselineY),
             end = Offset(size.width, baselineY),
             strokeWidth = 2f,
         )
-        if (bars.isEmpty()) return@Canvas
 
-        val maxValue = bars.maxOf { it.value }.coerceAtLeast(1f)
-        val gap = (size.width / bars.size * 0.25f).coerceIn(1f, 8f)
-        val barWidth = (size.width / bars.size) - gap
+        val slotWidth = (size.width - plotLeft).coerceAtLeast(1f) /
+            bars.size.coerceAtLeast(1)
+        val gap = (slotWidth * 0.25f).coerceIn(1f, 8f)
+        val barWidth = (slotWidth - gap).coerceAtLeast(1f)
         val radius = cornerRadius.toPx().coerceAtMost(barWidth / 2f)
 
         for ((index, bar) in bars.withIndex()) {
-            val barHeight = (bar.value / maxValue) * (baselineY - 8f)
-            val left = index * (barWidth + gap) + gap / 2f
+            val barHeight = if (axis.hasData) {
+                (bar.value / axis.max).toFloat() * plotHeight
+            } else {
+                0f
+            }
+            val left = plotLeft + index * (barWidth + gap) + gap / 2f
             val top = baselineY - barHeight.coerceAtLeast(if (bar.value > 0) 2f else 0f)
             if (bar.value > 0) {
                 drawRoundRect(
@@ -183,6 +228,21 @@ fun BarChart(
             }
         }
 
+        // Y-axis ticks, vertically centred on their gridline.
+        if (axis.hasData) {
+            val metrics = yTickPaint.fontMetrics
+            tickTexts.forEachIndexed { index, text ->
+                val tick = axis.values[index]
+                val y = baselineY - (tick / axis.max).toFloat() * plotHeight
+                drawContext.canvas.nativeCanvas.drawText(
+                    text,
+                    plotLeft - yGap,
+                    y - (metrics.ascent + metrics.descent) / 2f,
+                    yTickPaint,
+                )
+            }
+        }
+
         if (labels.size == bars.size && labels.any { it.isNotEmpty() }) {
             val paint = android.graphics.Paint().apply {
                 isAntiAlias = true
@@ -193,7 +253,7 @@ fun BarChart(
             }
             labels.forEachIndexed { index, text ->
                 if (text.isEmpty()) return@forEachIndexed
-                val center = index * (barWidth + gap) + gap / 2f + barWidth / 2f
+                val center = plotLeft + index * (barWidth + gap) + gap / 2f + barWidth / 2f
                 drawContext.canvas.nativeCanvas.drawText(text, center, baselineY + labelSize, paint)
             }
         }

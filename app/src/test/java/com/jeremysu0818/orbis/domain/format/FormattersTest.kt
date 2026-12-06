@@ -83,6 +83,26 @@ class FormattersTest {
     }
 
     @Test
+    fun compactCurrencyUsesLocaleNumberingAndCurrency() {
+        // 1,600,000 minor units of TWD (2 decimals) = NT$16,000 -> "1.6萬".
+        val twd = tw.compactCurrency(1_600_000L, "TWD")
+        assertTrue("zh-TW: $twd", twd.contains("1.6") && twd.contains("萬"))
+        // 160,000,000 minor units of USD = $1,600,000 -> "$1.6M".
+        val usd = en.compactCurrency(160_000_000L, "USD")
+        assertTrue("en: $usd", usd.contains("$") && usd.contains("1.6") && usd.contains("M"))
+        // JPY/KRW have no minor digits, so 16,000,000 units compacts natively.
+        assertTrue("ja: ${ja.compactCurrency(16_000_000L, "JPY")}",
+            ja.compactCurrency(16_000_000L, "JPY").contains("万"))
+        assertTrue("ko: ${ko.compactCurrency(16_000_000L, "KRW")}",
+            ko.compactCurrency(16_000_000L, "KRW").contains("만"))
+        assertEquals("\$0", en.compactCurrency(0L, "USD"))
+        // Sub-unit ticks keep the currency's precision instead of collapsing
+        // to a duplicate "$0".
+        assertEquals("\$0.02", en.compactCurrency(2L, "USD"))
+        assertEquals("\$1.5", en.compactCurrency(150L, "USD"))
+    }
+
+    @Test
     fun dayOfMonthAndNarrowWeekday() {
         val epochDay = LocalDate.of(2026, 3, 15).toEpochDay() // Sunday
         assertEquals("15", en.formatDayOfMonth(epochDay))
